@@ -16,7 +16,7 @@ import platform
 import time
 
 
-def precise_sleep(seconds: float, spin_threshold: float = 0.010, sleep_margin: float = 0.005):
+def precise_sleep(seconds: float, spin_threshold: float = 0.010, sleep_margin: float = 0.005) -> None:
     """
     Wait for `seconds` with better precision than time.sleep alone at the expense of more CPU usage.
 
@@ -57,3 +57,23 @@ def precise_sleep(seconds: float, spin_threshold: float = 0.010, sleep_margin: f
     else:
         # On Linux time.sleep is accurate enough for most uses
         time.sleep(seconds)
+
+
+def rate_limit_sleep(loop_start: float, target_fps: float) -> float:
+    """Sleep for the remaining budget of a control-loop iteration and return elapsed time.
+
+    Args:
+        loop_start: Timestamp captured via ``time.perf_counter()`` at the start of the iteration.
+        target_fps: Desired control-loop frequency in Hz (must be > 0).
+
+    Returns:
+        Total iteration duration in seconds after sleeping.
+    """
+    if target_fps <= 0:
+        raise ValueError(f"target_fps must be > 0, got {target_fps}")
+    target_dt = 1.0 / target_fps
+    elapsed = time.perf_counter() - loop_start
+    remaining = target_dt - elapsed
+    if remaining > 0:
+        precise_sleep(remaining)
+    return time.perf_counter() - loop_start
