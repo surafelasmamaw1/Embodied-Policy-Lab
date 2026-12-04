@@ -41,6 +41,11 @@ class KinematicsLabTests(unittest.TestCase):
         det = j[0][0] * j[1][1] - j[0][1] * j[1][0]
         self.assertAlmostEqual(det, 0.0, places=7)
 
+    def test_cubic_hermite_interpolate(self) -> None:
+        self.assertEqual(kin.cubic_hermite_interpolate([0.0], [2.0], [0.0], [0.0], 0.0), [0.0])
+        self.assertEqual(kin.cubic_hermite_interpolate([0.0], [2.0], [0.0], [0.0], 1.0), [2.0])
+        self.assertAlmostEqual(kin.cubic_hermite_interpolate([0.0], [2.0], [0.0], [0.0], 0.5)[0], 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()
