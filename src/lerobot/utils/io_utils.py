@@ -23,6 +23,13 @@ logger = logging.getLogger(__name__)
 JsonLike = str | int | float | bool | None | list["JsonLike"] | dict[str, "JsonLike"] | tuple["JsonLike", ...]
 
 
+def ensure_parent_dir(fpath: Path | str) -> Path:
+    """Ensure the parent directory of ``fpath`` exists and return ``Path(fpath)``."""
+    path = Path(fpath)
+    path.parent.mkdir(exist_ok=True, parents=True)
+    return path
+
+
 def load_json(fpath: Path) -> Any:
     """Load data from a JSON file.
 
@@ -36,6 +43,14 @@ def load_json(fpath: Path) -> Any:
         return json.load(f)
 
 
+def safe_load_json(fpath: Path | str, default: Any = None) -> Any:
+    """Load JSON data if ``fpath`` exists, otherwise return ``default``."""
+    path = Path(fpath)
+    if not path.is_file():
+        return default
+    return load_json(path)
+
+
 def write_json(data: JsonLike, fpath: Path) -> None:
     """Write JSON-serializable data to a file.
 
@@ -45,8 +60,8 @@ def write_json(data: JsonLike, fpath: Path) -> None:
         data: JSON-serializable data to write.
         fpath (Path): The path to the output JSON file.
     """
-    fpath.parent.mkdir(exist_ok=True, parents=True)
-    with open(fpath, "w", encoding="utf-8") as f:
+    path = ensure_parent_dir(fpath)
+    with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=4, ensure_ascii=False)
 
 
