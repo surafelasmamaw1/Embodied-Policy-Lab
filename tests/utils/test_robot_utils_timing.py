@@ -32,6 +32,23 @@ class RobotUtilsTimingTests(unittest.TestCase):
         elapsed = robot_utils.rate_limit_sleep(start, target_fps=100.0)
         self.assertGreaterEqual(elapsed, 0.008)
 
+    def test_control_loop_profiler(self) -> None:
+        profiler = robot_utils.ControlLoopProfiler()
+        self.assertEqual(profiler.summary()["count"], 0)
+        with self.assertRaises(ValueError):
+            profiler.record(-0.01)
+        for dt in [0.02, 0.04, 0.02, 0.02]:
+            profiler.record(dt)
+        stats = profiler.summary()
+        self.assertEqual(stats["count"], 4)
+        self.assertAlmostEqual(stats["mean_s"], 0.025)
+        self.assertAlmostEqual(stats["min_s"], 0.02)
+        self.assertAlmostEqual(stats["max_s"], 0.04)
+        self.assertAlmostEqual(stats["achieved_fps"], 40.0)
+        profiler.reset()
+        self.assertEqual(profiler.summary()["count"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
+
