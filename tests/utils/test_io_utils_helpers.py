@@ -29,6 +29,19 @@ class IoUtilsHelpersTests(unittest.TestCase):
             self.assertEqual(io_utils.load_json(target), payload)
             self.assertEqual(io_utils.safe_load_json(target), payload)
 
+    def test_atomic_write_json_and_append_jsonl(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            json_path = Path(tmpdir) / "state" / "checkpoint.json"
+            io_utils.atomic_write_json({"step": 100, "loss": 0.02}, json_path)
+            self.assertEqual(io_utils.load_json(json_path), {"step": 100, "loss": 0.02})
+
+            log_path = Path(tmpdir) / "logs" / "metrics.jsonl"
+            io_utils.append_jsonl({"step": 1, "sr": 0.5}, log_path)
+            io_utils.append_jsonl({"step": 2, "sr": 0.8}, log_path)
+            lines = log_path.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(lines), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
+
