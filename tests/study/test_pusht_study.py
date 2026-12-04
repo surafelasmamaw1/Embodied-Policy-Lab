@@ -8,8 +8,13 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from study.evaluate_rollouts import evaluate_condition, format_results_markdown  # noqa: E402
-from study.run_pusht_study import DEFAULT_CONFIGS, build_eval_command, build_train_command, load_config  # noqa: E402
+from study.evaluate_rollouts import (  # noqa: E402
+    aggregate_seed_results,
+    evaluate_condition,
+    format_results_csv,
+    format_results_markdown,
+)
+from study.run_pusht_study import ALL_CONFIGS, DEFAULT_CONFIGS, build_eval_command, build_train_command, load_config  # noqa: E402
 
 
 class PushTStudyTests(unittest.TestCase):
@@ -50,6 +55,35 @@ class PushTStudyTests(unittest.TestCase):
         md = format_results_markdown([row])
         self.assertIn("| act_pusht_chunk10 | 10 | 42 | 4 | 75.0% | 0.875 | 2.5000 | 2.00000 | 1.00000 |", md)
 
+    def test_all_configs_csv_and_seed_aggregation(self) -> None:
+        self.assertEqual(len(ALL_CONFIGS), 4)
+        for path in ALL_CONFIGS:
+            cfg = load_config(path)
+            cmd = build_train_command(cfg)
+            self.assertIn(f"--policy.type={cfg['policy_type']}", cmd)
+
+        r1 = evaluate_condition(
+            name="act_pusht_chunk10",
+            chunk_size=10,
+            seed=42,
+            outcomes=[True, False],
+            rollout_trajectories=[[[0.0, 0.0], [1.0, 0.0]]],
+        )
+        r2 = evaluate_condition(
+            name="act_pusht_chunk10",
+            chunk_size=10,
+            seed=43,
+            outcomes=[True, True],
+            rollout_trajectories=[[[0.0, 0.0], [3.0, 0.0]]],
+        )
+        csv_text = format_results_csv([r1, r2])
+        self.assertIn("name,chunk_size,seed,episodes", csv_text)
+        agg = aggregate_seed_results([r1, r2])
+        self.assertEqual(len(agg), 1)
+        self.assertAlmostEqual(agg[0]["success_rate_mean"], 0.75)
+        self.assertAlmostEqual(agg[0]["smoothness_mean"], 2.0)
+
 
 if __name__ == "__main__":
     unittest.main()
+
