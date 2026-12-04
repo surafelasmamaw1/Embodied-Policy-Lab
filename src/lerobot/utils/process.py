@@ -18,6 +18,7 @@
 import logging
 import multiprocessing
 import os
+import platform
 import signal
 import sys
 import threading
@@ -110,3 +111,14 @@ class ProcessSignalHandler:
             except (ValueError, OSError):  # pragma: no cover – unlikely but safe
                 # Signal not supported or we are in a non-main thread.
                 continue
+
+
+def get_system_info_summary() -> dict[str, str | int | None]:
+    """Return a lightweight dictionary of runtime environment metadata for experiment logging."""
+    return {
+        "python_version": sys.version.split()[0],
+        "platform": platform.system(),
+        "machine": platform.machine(),
+        "cpu_count": os.cpu_count(),
+        "mp_start_method": multiprocessing.get_start_method(allow_none=True),
+    }
