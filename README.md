@@ -73,6 +73,54 @@ rate_limit_sleep(loop_start, target_fps=30.0)
 
 ---
 
+## PushT Imitation-Learning Study (`ACT: chunk_size=10 vs 50`)
+
+### Research Question
+How does action chunking horizon (`chunk_size = n_action_steps = 10` vs `50`) affect closed-loop task success rate and end-effector trajectory smoothness when training Action Chunking with Transformers (ACT) on the 2D planar pushing task (`PushT-v0`)?
+
+### Method
+- **Task & Dataset:** `PushT-v0` (`--env.type=pusht`, `--dataset.repo_id=lerobot/pusht`).
+- **Policy:** ACT (`--policy.type=act`) trained for `20,000` steps with `batch_size=16` and `seed=42` (sized to fit a free Google Colab T4 GPU).
+- **Controlled Comparison:**
+  - `act_pusht_chunk10`: `--policy.chunk_size=10 --policy.n_action_steps=10` ([config](./study/configs/act_pusht_chunk10.json))
+  - `act_pusht_chunk50`: `--policy.chunk_size=50 --policy.n_action_steps=50` ([config](./study/configs/act_pusht_chunk50.json))
+- **Evaluation:** 20 closed-loop episodes via `lerobot-eval`, scored with [evaluate_rollouts.py](./study/evaluate_rollouts.py) and [trajectory_metrics.py](./scholarship/labs/trajectory_metrics.py).
+
+### Results
+> [!NOTE]
+> Training and closed-loop simulation rollouts require `torch` and `gym_pusht` (not installed in the local Windows CPU environment). Run the Colab notebook [pusht_act_study.ipynb](./study/pusht_act_study.ipynb) or `python study/run_pusht_study.py` on a GPU machine to populate `study/results/results_table.md`, `study/results/summary.json`, and `study/results/pusht_comparison.png`.
+
+| Condition | Chunk Size | Seed | Episodes | Success Rate | Avg Max Reward | Smoothness (L2 step) | Offline Action MSE | Offline Action MAE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `act_pusht_chunk10` | 10 | 42 | 20 | *Run on GPU/Colab* | *Pending* | *Pending* | *Pending* | *Pending* |
+| `act_pusht_chunk50` | 50 | 42 | 20 | *Run on GPU/Colab* | *Pending* | *Pending* | *Pending* | *Pending* |
+
+### Metric Relevance & Limitations
+- **Success Rate & Avg Max Reward:** Directly measure whether the T-block reaches the target pose (`PushT-v0` coverage threshold).
+- **Trajectory Smoothness (`trajectory_smoothness`):** Measures mean L2 step-to-step change in 2D pusher actions `(x, y)`, which directly captures whether longer action chunks reduce high-frequency control jitter.
+- **Offline `action_mse` / `action_mae`:** Useful for checking training fit on held-out demonstrations, **but** low offline MSE does not guarantee closed-loop PushT success because small compounding errors can push the block into out-of-distribution states (covariate shift).
+- **Study Limitations:** Single random seed (`42`), `20,000`-step budget for Colab T4 feasibility, and no temporal ensembling (`temporal_ensemble_coeff=None`).
+
+### How to Reproduce
+1. **Google Colab (Recommended — Free T4 GPU):** Open [study/pusht_act_study.ipynb](./study/pusht_act_study.ipynb) and run all cells.
+2. **Local GPU Environment (Python 3.10–3.12):**
+   ```bash
+   pip install -e ".[pusht]" matplotlib
+   python study/run_pusht_study.py
+   ```
+3. **Dry-Run & Unit Tests (No GPU required):**
+   ```bash
+   python study/run_pusht_study.py --dry-run
+   python tests/study/test_pusht_study.py
+   ```
+
+### What I Changed from LeRobot
+- Added the PushT study harness ([study/run_pusht_study.py](./study/run_pusht_study.py), [study/evaluate_rollouts.py](./study/evaluate_rollouts.py), [study/configs/](./study/configs/), [study/pusht_act_study.ipynb](./study/pusht_act_study.ipynb)).
+- Added pure-Python rollout evaluation & kinematics modules ([scholarship/labs/trajectory_metrics.py](./scholarship/labs/trajectory_metrics.py), [scholarship/labs/kinematics_lab.py](./scholarship/labs/kinematics_lab.py)).
+- Enhanced `src/lerobot/utils/` with `rate_limit_sleep` ([robot_utils.py](./src/lerobot/utils/robot_utils.py)), `DeviceTimeoutError`/`DeviceConfigurationError` ([errors.py](./src/lerobot/utils/errors.py)), `retry_on_connection_error` ([decorators.py](./src/lerobot/utils/decorators.py)), `safe_load_json`/`ensure_parent_dir` ([io_utils.py](./src/lerobot/utils/io_utils.py)), `has_semantic_role`/`count_semantic_words` ([language.py](./src/lerobot/utils/language.py)), and `get_system_info_summary` ([process.py](./src/lerobot/utils/process.py)), backed by standalone `unittest` suites in `tests/`.
+
+---
+
 ## Study Notes & Labs
 
 - **[Study Roadmap](./scholarship/ROADMAP.md)** — Phased learning plan from kinematics to real-world deployment.
