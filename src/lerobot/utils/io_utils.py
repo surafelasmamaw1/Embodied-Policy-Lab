@@ -15,6 +15,8 @@
 # limitations under the License.
 import json
 import logging
+import os
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -63,6 +65,29 @@ def write_json(data: JsonLike, fpath: Path) -> None:
     path = ensure_parent_dir(fpath)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=4, ensure_ascii=False)
+
+
+def atomic_write_json(data: JsonLike, fpath: Path | str) -> Path:
+    """Write JSON data atomically via a temporary file and ``os.replace``."""
+    target = ensure_parent_dir(fpath)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=target.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=4, ensure_ascii=False)
+        os.replace(tmp_name, target)
+    except BaseException:
+        if os.path.exists(tmp_name):
+            os.remove(tmp_name)
+        raise
+    return target
+
+
+def append_jsonl(record: JsonLike, fpath: Path | str) -> Path:
+    """Append a single JSON-serializable record as one line to a ``.jsonl`` file."""
+    target = ensure_parent_dir(fpath)
+    with open(target, "a", encoding="utf-8") as f:
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    return target
 
 
 def write_video(video_path: str | Path, stacked_frames: list, fps: int) -> None:
