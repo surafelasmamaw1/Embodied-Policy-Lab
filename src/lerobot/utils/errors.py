@@ -16,7 +16,7 @@
 class DeviceNotConnectedError(ConnectionError):
     """Exception raised when the device is not connected."""
 
-    def __init__(self, message="This device is not connected. Try calling `connect()` first."):
+    def __init__(self, message: str = "This device is not connected. Try calling `connect()` first.") -> None:
         self.message = message
         super().__init__(self.message)
 
@@ -26,7 +26,37 @@ class DeviceAlreadyConnectedError(ConnectionError):
 
     def __init__(
         self,
-        message="This device is already connected. Try not calling `connect()` twice.",
-    ):
+        message: str = "This device is already connected. Try not calling `connect()` twice.",
+    ) -> None:
         self.message = message
+        super().__init__(self.message)
+
+
+class DeviceTimeoutError(TimeoutError):
+    """Exception raised when a device operation exceeds its timeout."""
+
+    def __init__(
+        self,
+        message: str = "The device operation timed out.",
+        *,
+        timeout_seconds: float | None = None,
+    ) -> None:
+        self.timeout_seconds = timeout_seconds
+        self.message = (
+            f"{message} (timeout={timeout_seconds:.2f}s)" if timeout_seconds is not None else message
+        )
+        super().__init__(self.message)
+
+
+class DeviceConfigurationError(ValueError):
+    """Exception raised when a device configuration is invalid or incomplete."""
+
+    def __init__(
+        self,
+        message: str = "Invalid device configuration.",
+        *,
+        field: str | None = None,
+    ) -> None:
+        self.field = field
+        self.message = f"{message} [field={field}]" if field is not None else message
         super().__init__(self.message)
