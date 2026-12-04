@@ -1,6 +1,6 @@
-# Robotics Scholarship Lab
+# Embodied Policy Lab
 
-Personal robotics and embodied-AI research workspace for my scholarship journey — exploring real-world robot control, imitation learning policies, dataset pipelines, and reinforcement learning in PyTorch.
+Personal robotics and embodied-AI workspace — exploring real-world robot control, imitation learning policies, Vision-Language-Action (VLA) models, dataset pipelines, and reinforcement learning in PyTorch.
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](https://www.python.org/downloads/)
@@ -19,10 +19,10 @@ Personal robotics and embodied-AI research workspace for my scholarship journey 
 ## Repository Structure
 
 ```text
-robotics-scholarship-lab/
+embodied-policy-lab/
 ├── src/lerobot/                # Core robotics, dataset, policy, and utility modules
 │   └── utils/                  # Timing, error handling, IO, language, and process helpers
-├── scholarship/                # Personal study roadmap, labs, notes, and experiment log
+├── scholarship/                # Study roadmap, labs, notes, and experiment log
 │   ├── ROADMAP.md              # Study plan and module index
 │   ├── EXPERIMENTS.md          # Experiment tracking log
 │   ├── labs/                   # Kinematics & trajectory evaluation labs
@@ -86,5 +86,5 @@ rate_limit_sleep(loop_start, target_fps=30.0)
 
 ## License & Attribution
 
-Maintained by **Surafel Asmamaw** as a personal robotics scholarship repository.  
+Maintained by **Surafel Asmamaw** as a personal embodied-AI and robot learning repository.  
 Built upon the open-source [LeRobot](https://github.com/huggingface/lerobot) codebase under the [Apache 2.0 License](./LICENSE).
