@@ -32,6 +32,16 @@ class KinematicsLabTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             kin.lerp_joints([0.0], [1.0], 1.5)
 
+    def test_2link_fk_and_jacobian(self) -> None:
+        x, y = kin.forward_kinematics_2link(0.0, math.pi / 2, l1=1.0, l2=1.0)
+        self.assertAlmostEqual(x, 1.0, places=7)
+        self.assertAlmostEqual(y, 1.0, places=7)
+        j = kin.jacobian_2link(0.0, 0.0, l1=1.0, l2=1.0)
+        # Singular configuration: det(J) == 0 when arm is fully extended.
+        det = j[0][0] * j[1][1] - j[0][1] * j[1][0]
+        self.assertAlmostEqual(det, 0.0, places=7)
+
 
 if __name__ == "__main__":
     unittest.main()
+
