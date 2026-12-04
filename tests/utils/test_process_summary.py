@@ -29,6 +29,12 @@ class ProcessSummaryTests(unittest.TestCase):
         self.assertIn("mp_start_method", summary)
         self.assertTrue(isinstance(summary["python_version"], str) and len(summary["python_version"]) > 0)
 
+    def test_format_system_info_markdown(self) -> None:
+        md = process_mod.format_system_info_markdown()
+        self.assertIn("**python_version:**", md)
+        self.assertIn("**platform:**", md)
+
 
 if __name__ == "__main__":
     unittest.main()
+
