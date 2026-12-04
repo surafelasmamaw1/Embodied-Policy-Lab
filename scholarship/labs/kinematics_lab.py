@@ -44,3 +44,37 @@ def lerp_joints(start: Sequence[float], end: Sequence[float], alpha: float) -> l
     if not 0.0 <= alpha <= 1.0:
         raise ValueError(f"alpha must be in [0.0, 1.0], got {alpha}.")
     return [s + alpha * (e - s) for s, e in zip(start, end, strict=True)]
+
+
+def forward_kinematics_2link(
+    theta1: float,
+    theta2: float,
+    l1: float = 1.0,
+    l2: float = 1.0,
+) -> tuple[float, float]:
+    """Compute end-effector ``(x, y)`` position for a 2-link planar arm."""
+    if l1 <= 0 or l2 <= 0:
+        raise ValueError(f"Link lengths must be > 0, got l1={l1}, l2={l2}.")
+    x = l1 * math.cos(theta1) + l2 * math.cos(theta1 + theta2)
+    y = l1 * math.sin(theta1) + l2 * math.sin(theta1 + theta2)
+    return (x, y)
+
+
+def jacobian_2link(
+    theta1: float,
+    theta2: float,
+    l1: float = 1.0,
+    l2: float = 1.0,
+) -> tuple[tuple[float, float], tuple[float, float]]:
+    """Compute the 2x2 analytical Jacobian for a 2-link planar arm."""
+    if l1 <= 0 or l2 <= 0:
+        raise ValueError(f"Link lengths must be > 0, got l1={l1}, l2={l2}.")
+    s1 = math.sin(theta1)
+    c1 = math.cos(theta1)
+    s12 = math.sin(theta1 + theta2)
+    c12 = math.cos(theta1 + theta2)
+    return (
+        (-l1 * s1 - l2 * s12, -l2 * s12),
+        (l1 * c1 + l2 * c12, l2 * c12),
+    )
+
