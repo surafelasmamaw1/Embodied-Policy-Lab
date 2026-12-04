@@ -1,0 +1,37 @@
+#!/usr/bin/env python
+
+import importlib.util
+import math
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SPEC = importlib.util.spec_from_file_location(
+    "kinematics_lab", ROOT / "scholarship" / "labs" / "kinematics_lab.py"
+)
+kin = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(kin)
+
+
+class KinematicsLabTests(unittest.TestCase):
+    def test_rotation_matrix_2d(self) -> None:
+        r90 = kin.rotation_matrix_2d(math.pi / 2)
+        self.assertAlmostEqual(r90[0][0], 0.0, places=7)
+        self.assertAlmostEqual(r90[0][1], -1.0, places=7)
+        self.assertAlmostEqual(r90[1][0], 1.0, places=7)
+        self.assertAlmostEqual(r90[1][1], 0.0, places=7)
+
+    def test_euler_zyx_matrix_is_special_orthogonal(self) -> None:
+        m = kin.euler_zyx_to_matrix(0.3, -0.4, 1.1)
+        self.assertAlmostEqual(kin.determinant_3x3(m), 1.0, places=7)
+
+    def test_lerp_joints(self) -> None:
+        self.assertEqual(kin.lerp_joints([0.0, 10.0], [2.0, 20.0], 0.5), [1.0, 15.0])
+        with self.assertRaises(ValueError):
+            kin.lerp_joints([0.0], [1.0, 2.0], 0.5)
+        with self.assertRaises(ValueError):
+            kin.lerp_joints([0.0], [1.0], 1.5)
+
+
+if __name__ == "__main__":
+    unittest.main()
