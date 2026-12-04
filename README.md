@@ -19,7 +19,7 @@ Personal robotics and embodied-AI workspace — exploring real-world robot contr
 ## Repository Structure
 
 ```text
-embodied-policy-lab/
+embodiedpolicylab/
 ├── src/lerobot/                # Core robotics, dataset, policy, and utility modules
 │   └── utils/                  # Timing, error handling, IO, language, and process helpers
 ├── scholarship/                # Study roadmap, labs, notes, and experiment log
