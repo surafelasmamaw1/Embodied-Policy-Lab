@@ -1,0 +1,36 @@
+#!/usr/bin/env python
+
+import importlib.util
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SPEC = importlib.util.spec_from_file_location(
+    "trajectory_metrics", ROOT / "scholarship" / "labs" / "trajectory_metrics.py"
+)
+tm = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(tm)
+
+
+class TrajectoryMetricsTests(unittest.TestCase):
+    def test_action_mse_and_mae(self) -> None:
+        pred = [[1.0, 2.0], [3.0, 4.0]]
+        tgt = [[1.0, 0.0], [1.0, 4.0]]
+        # diffs: [0, 2], [2, 0] -> sq mean = 8/4 = 2.0, abs mean = 4/4 = 1.0
+        self.assertAlmostEqual(tm.action_mse(pred, tgt), 2.0)
+        self.assertAlmostEqual(tm.action_mae(pred, tgt), 1.0)
+
+    def test_trajectory_smoothness(self) -> None:
+        self.assertEqual(tm.trajectory_smoothness([[0.0, 0.0]]), 0.0)
+        self.assertAlmostEqual(tm.trajectory_smoothness([[0.0, 0.0], [3.0, 4.0]]), 5.0)
+
+    def test_summarize_rollouts(self) -> None:
+        self.assertEqual(tm.summarize_rollouts([]), {"episodes": 0, "successes": 0, "success_rate": 0.0})
+        summary = tm.summarize_rollouts([True, False, True, True])
+        self.assertEqual(summary["episodes"], 4)
+        self.assertEqual(summary["successes"], 3)
+        self.assertAlmostEqual(summary["success_rate"], 0.75)
+
+
+if __name__ == "__main__":
+    unittest.main()
