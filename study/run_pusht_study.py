@@ -26,6 +26,12 @@ DEFAULT_CONFIGS = [
     ROOT / "study" / "configs" / "act_pusht_chunk50.json",
 ]
 
+ALL_CONFIGS = [
+    *DEFAULT_CONFIGS,
+    ROOT / "study" / "configs" / "act_pusht_temporal_ensemble.json",
+    ROOT / "study" / "configs" / "diffusion_pusht.json",
+]
+
 
 def load_config(path: Path) -> dict[str, Any]:
     """Load a study condition JSON config."""
@@ -35,21 +41,30 @@ def load_config(path: Path) -> dict[str, Any]:
 
 def build_train_command(cfg: dict[str, Any]) -> list[str]:
     """Build the ``lerobot-train`` CLI command for a study condition."""
-    return [
+    cmd = [
         "lerobot-train",
         f"--dataset.repo_id={cfg['dataset_repo_id']}",
         f"--policy.type={cfg['policy_type']}",
-        f"--policy.chunk_size={cfg['chunk_size']}",
-        f"--policy.n_action_steps={cfg['n_action_steps']}",
-        "--policy.push_to_hub=false",
-        f"--env.type={cfg['env_type']}",
-        f"--seed={cfg['seed']}",
-        f"--batch_size={cfg['batch_size']}",
-        f"--steps={cfg['steps']}",
-        f"--eval_freq={cfg['eval_freq']}",
-        f"--eval.n_episodes={cfg['eval_n_episodes']}",
-        f"--output_dir={cfg['output_dir']}",
     ]
+    if "chunk_size" in cfg:
+        cmd.append(f"--policy.chunk_size={cfg['chunk_size']}")
+    if "n_action_steps" in cfg:
+        cmd.append(f"--policy.n_action_steps={cfg['n_action_steps']}")
+    if cfg.get("temporal_ensemble_coeff") is not None:
+        cmd.append(f"--policy.temporal_ensemble_coeff={cfg['temporal_ensemble_coeff']}")
+    cmd.extend(
+        [
+            "--policy.push_to_hub=false",
+            f"--env.type={cfg['env_type']}",
+            f"--seed={cfg['seed']}",
+            f"--batch_size={cfg['batch_size']}",
+            f"--steps={cfg['steps']}",
+            f"--eval_freq={cfg['eval_freq']}",
+            f"--eval.n_episodes={cfg['eval_n_episodes']}",
+            f"--output_dir={cfg['output_dir']}",
+        ]
+    )
+    return cmd
 
 
 def build_eval_command(cfg: dict[str, Any]) -> list[str]:
@@ -111,13 +126,19 @@ def main(argv: list[str] | None = None) -> int:
         help="Directory for summary JSON, Markdown table, and plots.",
     )
     parser.add_argument(
+        "--all-configs",
+        action="store_true",
+        help="Run all study configs including temporal ensembling and Diffusion Policy.",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Print planned train/eval commands without executing them.",
     )
     args = parser.parse_args(argv)
 
-    configs = [load_config(p) for p in args.configs]
+    selected = ALL_CONFIGS if args.all_configs else args.configs
+    configs = [load_config(p) for p in selected]
     if args.dry_run:
         for cfg in configs:
             print(f"=== {cfg['name']} ===")
@@ -163,3 +184,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
