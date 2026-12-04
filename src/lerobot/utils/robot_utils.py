@@ -77,3 +77,37 @@ def rate_limit_sleep(loop_start: float, target_fps: float) -> float:
     if remaining > 0:
         precise_sleep(remaining)
     return time.perf_counter() - loop_start
+
+
+class ControlLoopProfiler:
+    """Tracks control-loop iteration durations to compute achieved FPS and jitter."""
+
+    def __init__(self) -> None:
+        self._samples: list[float] = []
+
+    def record(self, duration_seconds: float) -> None:
+        """Record a single loop iteration duration in seconds."""
+        if duration_seconds < 0:
+            raise ValueError(f"duration_seconds must be >= 0, got {duration_seconds}")
+        self._samples.append(float(duration_seconds))
+
+    def reset(self) -> None:
+        """Clear all recorded timing samples."""
+        self._samples.clear()
+
+    def summary(self) -> dict[str, float | int]:
+        """Return count, mean/min/max/p95 duration (seconds), and achieved FPS."""
+        if not self._samples:
+            return {"count": 0, "mean_s": 0.0, "min_s": 0.0, "max_s": 0.0, "p95_s": 0.0, "achieved_fps": 0.0}
+        ordered = sorted(self._samples)
+        n = len(ordered)
+        mean_s = sum(ordered) / n
+        p95_idx = min(n - 1, int(0.95 * (n - 1)))
+        return {
+            "count": n,
+            "mean_s": mean_s,
+            "min_s": ordered[0],
+            "max_s": ordered[-1],
+            "p95_s": ordered[p95_idx],
+            "achieved_fps": (1.0 / mean_s) if mean_s > 0 else 0.0,
+        }
