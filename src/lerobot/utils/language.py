@@ -139,3 +139,22 @@ def count_semantic_words(
     """Count whitespace-delimited words across semantic messages (optionally filtered by role)."""
     joined = join_semantic_message_text(messages, role=role, separator=" ")
     return len(joined.split()) if joined.strip() else 0
+
+
+def truncate_semantic_messages(
+    messages: Sequence[Mapping[str, Any]],
+    max_non_system: int,
+) -> list[Mapping[str, Any]]:
+    """Keep leading system messages plus the most recent ``max_non_system`` messages."""
+    if max_non_system < 0:
+        raise ValueError(f"max_non_system must be >= 0, got {max_non_system}")
+    system_msgs = [m for m in messages if m.get("role") == "system"]
+    other_msgs = [m for m in messages if m.get("role") != "system"]
+    kept_others = other_msgs[-max_non_system:] if max_non_system > 0 else []
+    return [*system_msgs, *kept_others]
+
+
+def extract_action_keywords(text: str, candidates: Sequence[str]) -> list[str]:
+    """Return sorted unique candidate action verbs/nouns present in ``text`` (case-insensitive)."""
+    lowered = text.lower()
+    return sorted({kw for kw in candidates if kw.lower() in lowered})
