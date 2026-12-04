@@ -2,6 +2,9 @@
   <img alt="LeRobot, Hugging Face Robotics Library" src="./media/readme/lerobot-logo-thumbnail.png" width="100%">
 </p>
 
+> [!NOTE]
+> **Robotics Scholarship Lab** — Personal research, code enhancements, and embodied-AI study repository built on top of [Hugging Face LeRobot](https://github.com/huggingface/lerobot) (Apache-2.0). See [scholarship/ROADMAP.md](./scholarship/ROADMAP.md) for the study plan, custom labs, and experiment logs.
+
 <div align="center">
 
 [![Tests](https://github.com/huggingface/lerobot/actions/workflows/latest_deps_tests.yml/badge.svg?branch=main)](https://github.com/huggingface/lerobot/actions/workflows/latest_deps_tests.yml?query=branch%3Amain)
