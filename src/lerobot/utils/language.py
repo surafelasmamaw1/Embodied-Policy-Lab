@@ -124,3 +124,18 @@ def require_single_text_output(outputs: Sequence[str], *, policy_name: str) -> s
             f"got {type(output).__name__}."
         )
     return output.strip()
+
+
+def has_semantic_role(messages: Sequence[Mapping[str, Any]], role: str) -> bool:
+    """Return True if at least one semantic message has the given ``role``."""
+    return any(message.get("role") == role for message in messages)
+
+
+def count_semantic_words(
+    messages: Sequence[Mapping[str, Any]],
+    *,
+    role: str | None = None,
+) -> int:
+    """Count whitespace-delimited words across semantic messages (optionally filtered by role)."""
+    joined = join_semantic_message_text(messages, role=role, separator=" ")
+    return len(joined.split()) if joined.strip() else 0
