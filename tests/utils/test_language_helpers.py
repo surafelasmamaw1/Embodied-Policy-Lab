@@ -36,6 +36,21 @@ class LanguageHelpersTests(unittest.TestCase):
         self.assertEqual(lang.count_semantic_words(convo, role="user"), 5)
         self.assertEqual(lang.count_semantic_words(convo, role="assistant"), 0)
 
+    def test_truncate_and_extract_keywords(self) -> None:
+        convo = [
+            {"role": "system", "content": "sys"},
+            {"role": "user", "content": "turn1"},
+            {"role": "assistant", "content": "turn2"},
+            {"role": "user", "content": "Pick and place the cube"},
+        ]
+        trimmed = lang.truncate_semantic_messages(convo, max_non_system=2)
+        self.assertEqual([m["content"] for m in trimmed], ["sys", "turn2", "Pick and place the cube"])
+        with self.assertRaises(ValueError):
+            lang.truncate_semantic_messages(convo, max_non_system=-1)
+        kws = lang.extract_action_keywords("Pick up and push the T-block", ["push", "grasp", "pick"])
+        self.assertEqual(kws, ["pick", "push"])
+
 
 if __name__ == "__main__":
     unittest.main()
+
