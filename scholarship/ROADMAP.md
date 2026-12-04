@@ -17,3 +17,9 @@ This directory tracks my personal robotics & embodied AI learning journey, code 
 4. **Reinforcement Learning & Real-World Deployment**
    - HIL-SERL & online policy refinement
    - Sim-to-real transfer and safety guardrails
+
+## Quick Links
+
+- [Imitation Learning Policy Notes](./notes/imitation_learning_policies.md)
+- [Dataset & Control Loop Architecture Notes](./notes/dataset_and_control_architecture.md)
+- [Experiment Log](./EXPERIMENTS.md)
