@@ -122,3 +122,9 @@ def get_system_info_summary() -> dict[str, str | int | None]:
         "cpu_count": os.cpu_count(),
         "mp_start_method": multiprocessing.get_start_method(allow_none=True),
     }
+
+
+def format_system_info_markdown() -> str:
+    """Format ``get_system_info_summary()`` as a Markdown bullet list for study reports."""
+    info = get_system_info_summary()
+    return "\n".join(f"- **{key}:** `{val}`" for key, val in info.items())
