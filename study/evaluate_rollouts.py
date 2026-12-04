@@ -3,7 +3,10 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import json
+import math
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -81,3 +84,54 @@ def load_eval_info(eval_info_path: Path) -> dict[str, Any]:
     """Load a ``lerobot-eval`` ``eval_info.json`` file if present."""
     with open(eval_info_path, encoding="utf-8") as f:
         return json.load(f)
+
+
+def format_results_csv(results: Sequence[dict[str, Any]]) -> str:
+    """Serialize evaluated study conditions into CSV format."""
+    fieldnames = [
+        "name",
+        "chunk_size",
+        "seed",
+        "episodes",
+        "successes",
+        "success_rate",
+        "avg_max_reward",
+        "mean_smoothness",
+        "action_mse",
+        "action_mae",
+    ]
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=fieldnames, extrasaction="ignore")
+    writer.writeheader()
+    for row in results:
+        writer.writerow(row)
+    return buf.getvalue()
+
+
+def aggregate_seed_results(results: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Aggregate multi-seed condition results into mean and sample std dev per condition name."""
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for row in results:
+        grouped.setdefault(str(row["name"]), []).append(row)
+
+    aggregated: list[dict[str, Any]] = []
+    for name, rows in grouped.items():
+        n = len(rows)
+        srs = [float(r["success_rate"]) for r in rows]
+        sms = [float(r["mean_smoothness"]) for r in rows]
+        sr_mean = sum(srs) / n
+        sm_mean = sum(sms) / n
+        sr_std = math.sqrt(sum((x - sr_mean) ** 2 for x in srs) / n)
+        sm_std = math.sqrt(sum((x - sm_mean) ** 2 for x in sms) / n)
+        aggregated.append(
+            {
+                "name": name,
+                "num_seeds": n,
+                "success_rate_mean": sr_mean,
+                "success_rate_std": sr_std,
+                "smoothness_mean": sm_mean,
+                "smoothness_std": sm_std,
+            }
+        )
+    return aggregated
+
