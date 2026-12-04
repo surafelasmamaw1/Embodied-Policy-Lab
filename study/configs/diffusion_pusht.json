@@ -1,0 +1,13 @@
+{
+  "name": "diffusion_pusht",
+  "description": "Diffusion Policy on PushT-v0 for cross-policy comparison with ACT",
+  "dataset_repo_id": "lerobot/pusht",
+  "env_type": "pusht",
+  "policy_type": "diffusion",
+  "seed": 42,
+  "batch_size": 16,
+  "steps": 20000,
+  "eval_freq": 5000,
+  "eval_n_episodes": 20,
+  "output_dir": "outputs/study/diffusion_pusht"
+}
