@@ -78,3 +78,27 @@ def jacobian_2link(
         (l1 * c1 + l2 * c12, l2 * c12),
     )
 
+
+def cubic_hermite_interpolate(
+    p0: Sequence[float],
+    p1: Sequence[float],
+    v0: Sequence[float],
+    v1: Sequence[float],
+    alpha: float,
+) -> list[float]:
+    """Interpolate a C1-smooth joint trajectory with endpoint positions and velocities."""
+    if not (len(p0) == len(p1) == len(v0) == len(v1)):
+        raise ValueError("All position and velocity vectors must have equal length.")
+    if not 0.0 <= alpha <= 1.0:
+        raise ValueError(f"alpha must be in [0.0, 1.0], got {alpha}.")
+    t2 = alpha * alpha
+    t3 = t2 * alpha
+    h00 = 2 * t3 - 3 * t2 + 1
+    h10 = t3 - 2 * t2 + alpha
+    h01 = -2 * t3 + 3 * t2
+    h11 = t3 - t2
+    return [
+        h00 * a + h10 * va + h01 * b + h11 * vb
+        for a, b, va, vb in zip(p0, p1, v0, v1, strict=True)
+    ]
+
