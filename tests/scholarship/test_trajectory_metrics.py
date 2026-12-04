@@ -31,6 +31,17 @@ class TrajectoryMetricsTests(unittest.TestCase):
         self.assertEqual(summary["successes"], 3)
         self.assertAlmostEqual(summary["success_rate"], 0.75)
 
+    def test_trajectory_jerk_and_chunk_consistency(self) -> None:
+        # Constant-velocity trajectory has zero jerk.
+        linear = [[0.0, 0.0], [1.0, 1.0], [2.0, 2.0], [3.0, 3.0]]
+        self.assertAlmostEqual(tm.trajectory_jerk(linear), 0.0)
+        self.assertEqual(tm.trajectory_jerk([[0.0], [1.0]]), 0.0)
+
+        chunks = [[[0.0, 0.0], [1.0, 0.0]], [[1.0, 0.0], [2.0, 0.0]], [[4.0, 0.0], [5.0, 0.0]]]
+        # Jumps: |[1,0]-[1,0]|=0.0, |[2,0]-[4,0]|=2.0 -> mean 1.0
+        self.assertAlmostEqual(tm.action_chunk_consistency(chunks), 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()
+
