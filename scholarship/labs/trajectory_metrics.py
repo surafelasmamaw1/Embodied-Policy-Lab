@@ -61,3 +61,42 @@ def summarize_rollouts(outcomes: Sequence[bool]) -> dict[str, float | int]:
         "successes": successes,
         "success_rate": successes / len(outcomes),
     }
+
+
+def trajectory_jerk(trajectory: Sequence[Sequence[float]]) -> float:
+    """Compute mean L2 discrete third-order difference (jerk) across a trajectory."""
+    if len(trajectory) < 4:
+        return 0.0
+    for step in trajectory:
+        if len(step) != len(trajectory[0]):
+            raise ValueError("All trajectory steps must have identical dimensionality.")
+    vel = [
+        [c - p for p, c in zip(a, b, strict=True)]
+        for a, b in zip(trajectory, trajectory[1:], strict=False)
+    ]
+    acc = [
+        [c - p for p, c in zip(a, b, strict=True)]
+        for a, b in zip(vel, vel[1:], strict=False)
+    ]
+    jerk_norms = [
+        math.sqrt(sum((c - p) ** 2 for p, c in zip(a, b, strict=True)))
+        for a, b in zip(acc, acc[1:], strict=False)
+    ]
+    return sum(jerk_norms) / len(jerk_norms)
+
+
+def action_chunk_consistency(chunks: Sequence[Sequence[Sequence[float]]]) -> float:
+    """Measure mean L2 boundary jump between consecutive action chunks."""
+    if len(chunks) < 2:
+        return 0.0
+    jumps: list[float] = []
+    for prev_chunk, next_chunk in zip(chunks, chunks[1:], strict=False):
+        if not prev_chunk or not next_chunk:
+            raise ValueError("Action chunks must be non-empty.")
+        last_action = prev_chunk[-1]
+        first_action = next_chunk[0]
+        if len(last_action) != len(first_action):
+            raise ValueError("Action chunks must have matching action dimensionality.")
+        jumps.append(math.sqrt(sum((b - a) ** 2 for a, b in zip(last_action, first_action, strict=True))))
+    return sum(jumps) / len(jumps)
+
