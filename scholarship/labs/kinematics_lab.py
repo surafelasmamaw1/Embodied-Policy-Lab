@@ -127,3 +127,21 @@ def inverse_kinematics_2link(
     q1 = math.atan2(y, x) - math.atan2(k2, k1)
     return (q1, q2)
 
+
+def minimum_jerk_trajectory(
+    start: Sequence[float],
+    end: Sequence[float],
+    num_steps: int,
+) -> list[list[float]]:
+    """Generate a 5th-order polynomial minimum-jerk trajectory between ``start`` and ``end``."""
+    if len(start) != len(end):
+        raise ValueError(f"Joint vectors must have equal length, got {len(start)} and {len(end)}.")
+    if num_steps < 2:
+        raise ValueError(f"num_steps must be >= 2, got {num_steps}.")
+    traj: list[list[float]] = []
+    for i in range(num_steps):
+        s = i / (num_steps - 1)
+        poly = 10 * (s**3) - 15 * (s**4) + 6 * (s**5)
+        traj.append([a + poly * (b - a) for a, b in zip(start, end, strict=True)])
+    return traj
+
