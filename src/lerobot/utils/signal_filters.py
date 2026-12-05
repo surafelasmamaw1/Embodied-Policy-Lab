@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+from collections import deque
 from collections.abc import Sequence
+from statistics import median
 
 
 class ExponentialMovingAverageFilter:
@@ -35,3 +37,61 @@ class ExponentialMovingAverageFilter:
         one_minus = 1.0 - self.alpha
         self._state = [self.alpha * x + one_minus * y for x, y in zip(values, self._state, strict=True)]
         return list(self._state)
+
+
+class SlidingWindowFilter:
+    """Computes a moving-average over the most recent ``window_size`` action vectors."""
+
+    def __init__(self, window_size: int = 5) -> None:
+        if window_size < 1:
+            raise ValueError(f"window_size must be >= 1, got {window_size}")
+        self.window_size = window_size
+        self._window: deque[list[float]] = deque(maxlen=window_size)
+        self._dim: int | None = None
+
+    def reset(self) -> None:
+        """Clear buffered samples."""
+        self._window.clear()
+        self._dim = None
+
+    def update(self, sample: Sequence[float]) -> list[float]:
+        """Append ``sample`` and return the element-wise window mean."""
+        if not sample:
+            raise ValueError("sample must be a non-empty sequence.")
+        values = [float(v) for v in sample]
+        if self._dim is None:
+            self._dim = len(values)
+        elif len(values) != self._dim:
+            raise ValueError(f"Expected sample of length {self._dim}, got {len(values)}.")
+        self._window.append(values)
+        n = len(self._window)
+        return [sum(row[i] for row in self._window) / n for i in range(self._dim)]
+
+
+class MedianFilter:
+    """Computes an element-wise running median to reject outlier sensor/action spikes."""
+
+    def __init__(self, window_size: int = 5) -> None:
+        if window_size < 1:
+            raise ValueError(f"window_size must be >= 1, got {window_size}")
+        self.window_size = window_size
+        self._window: deque[list[float]] = deque(maxlen=window_size)
+        self._dim: int | None = None
+
+    def reset(self) -> None:
+        """Clear buffered samples."""
+        self._window.clear()
+        self._dim = None
+
+    def update(self, sample: Sequence[float]) -> list[float]:
+        """Append ``sample`` and return the element-wise median."""
+        if not sample:
+            raise ValueError("sample must be a non-empty sequence.")
+        values = [float(v) for v in sample]
+        if self._dim is None:
+            self._dim = len(values)
+        elif len(values) != self._dim:
+            raise ValueError(f"Expected sample of length {self._dim}, got {len(values)}.")
+        self._window.append(values)
+        return [float(median(row[i] for row in self._window)) for i in range(self._dim)]
+
