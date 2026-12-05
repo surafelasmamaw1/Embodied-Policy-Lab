@@ -41,6 +41,14 @@ class TrajectoryMetricsTests(unittest.TestCase):
         # Jumps: |[1,0]-[1,0]|=0.0, |[2,0]-[4,0]|=2.0 -> mean 1.0
         self.assertAlmostEqual(tm.action_chunk_consistency(chunks), 1.0)
 
+    def test_path_efficiency_and_goal_convergence(self) -> None:
+        straight = [[0.0, 0.0], [1.0, 0.0], [2.0, 0.0]]
+        self.assertAlmostEqual(tm.path_efficiency_ratio(straight), 1.0)
+        detour = [[0.0, 0.0], [1.0, 1.0], [2.0, 0.0]]
+        self.assertLess(tm.path_efficiency_ratio(detour), 1.0)
+        self.assertEqual(tm.goal_convergence_step(detour, [2.0, 0.0], tolerance=0.1), 2)
+        self.assertIsNone(tm.goal_convergence_step(detour, [5.0, 5.0], tolerance=0.1))
+
 
 if __name__ == "__main__":
     unittest.main()
