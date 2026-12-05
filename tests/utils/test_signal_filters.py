@@ -30,6 +30,18 @@ class SignalFiltersTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ema.update([1.0])
 
+    def test_sliding_window_and_median_filters(self) -> None:
+        sw = sf.SlidingWindowFilter(window_size=2)
+        self.assertEqual(sw.update([1.0, 3.0]), [1.0, 3.0])
+        self.assertEqual(sw.update([3.0, 5.0]), [2.0, 4.0])
+        self.assertEqual(sw.update([5.0, 7.0]), [4.0, 6.0])
+
+        mf = sf.MedianFilter(window_size=3)
+        self.assertEqual(mf.update([1.0]), [1.0])
+        self.assertEqual(mf.update([100.0]), [50.5])
+        self.assertEqual(mf.update([2.0]), [2.0])
+
 
 if __name__ == "__main__":
     unittest.main()
+
