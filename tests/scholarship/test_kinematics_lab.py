@@ -46,6 +46,14 @@ class KinematicsLabTests(unittest.TestCase):
         self.assertEqual(kin.cubic_hermite_interpolate([0.0], [2.0], [0.0], [0.0], 1.0), [2.0])
         self.assertAlmostEqual(kin.cubic_hermite_interpolate([0.0], [2.0], [0.0], [0.0], 0.5)[0], 1.0)
 
+    def test_inverse_kinematics_2link_roundtrip(self) -> None:
+        q1, q2 = kin.inverse_kinematics_2link(1.2, 0.8, l1=1.0, l2=1.0, elbow_up=False)
+        rx, ry = kin.forward_kinematics_2link(q1, q2, l1=1.0, l2=1.0)
+        self.assertAlmostEqual(rx, 1.2, places=6)
+        self.assertAlmostEqual(ry, 0.8, places=6)
+        with self.assertRaises(ValueError):
+            kin.inverse_kinematics_2link(3.0, 0.0, l1=1.0, l2=1.0)
+
 
 if __name__ == "__main__":
     unittest.main()
