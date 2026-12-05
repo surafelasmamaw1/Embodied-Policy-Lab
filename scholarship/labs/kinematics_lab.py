@@ -102,3 +102,28 @@ def cubic_hermite_interpolate(
         for a, b, va, vb in zip(p0, p1, v0, v1, strict=True)
     ]
 
+
+def inverse_kinematics_2link(
+    x: float,
+    y: float,
+    l1: float = 1.0,
+    l2: float = 1.0,
+    elbow_up: bool = False,
+) -> tuple[float, float]:
+    """Solve analytical 2-link planar inverse kinematics for ``(x, y)``."""
+    if l1 <= 0 or l2 <= 0:
+        raise ValueError(f"Link lengths must be > 0, got l1={l1}, l2={l2}.")
+    dist_sq = x * x + y * y
+    cos_q2 = (dist_sq - l1 * l1 - l2 * l2) / (2.0 * l1 * l2)
+    if cos_q2 < -1.0 - 1e-9 or cos_q2 > 1.0 + 1e-9:
+        raise ValueError(f"Target ({x}, {y}) is outside reachable workspace for l1={l1}, l2={l2}.")
+    cos_q2 = max(-1.0, min(1.0, cos_q2))
+    sin_q2 = math.sqrt(max(0.0, 1.0 - cos_q2 * cos_q2))
+    if elbow_up:
+        sin_q2 = -sin_q2
+    q2 = math.atan2(sin_q2, cos_q2)
+    k1 = l1 + l2 * cos_q2
+    k2 = l2 * sin_q2
+    q1 = math.atan2(y, x) - math.atan2(k2, k1)
+    return (q1, q2)
+
