@@ -100,3 +100,35 @@ def action_chunk_consistency(chunks: Sequence[Sequence[Sequence[float]]]) -> flo
         jumps.append(math.sqrt(sum((b - a) ** 2 for a, b in zip(last_action, first_action, strict=True))))
     return sum(jumps) / len(jumps)
 
+
+def path_efficiency_ratio(trajectory: Sequence[Sequence[float]]) -> float:
+    """Compute straight-line start-to-end distance divided by total arc length (in ``[0, 1]``)."""
+    if len(trajectory) < 2:
+        return 1.0
+    arc_len = 0.0
+    for prev_pt, curr_pt in zip(trajectory, trajectory[1:], strict=False):
+        if len(prev_pt) != len(curr_pt):
+            raise ValueError("All trajectory steps must have identical dimensionality.")
+        arc_len += math.sqrt(sum((c - p) ** 2 for p, c in zip(prev_pt, curr_pt, strict=True)))
+    if arc_len == 0.0:
+        return 1.0
+    straight = math.sqrt(sum((c - p) ** 2 for p, c in zip(trajectory[0], trajectory[-1], strict=True)))
+    return min(1.0, straight / arc_len)
+
+
+def goal_convergence_step(
+    trajectory: Sequence[Sequence[float]],
+    goal: Sequence[float],
+    tolerance: float,
+) -> int | None:
+    """Return the earliest step index within ``tolerance`` (L2) of ``goal``, or ``None``."""
+    if tolerance < 0:
+        raise ValueError(f"tolerance must be >= 0, got {tolerance}")
+    for idx, point in enumerate(trajectory):
+        if len(point) != len(goal):
+            raise ValueError("Trajectory points and goal must have matching dimensionality.")
+        dist = math.sqrt(sum((p - g) ** 2 for p, g in zip(point, goal, strict=True)))
+        if dist <= tolerance:
+            return idx
+    return None
+
