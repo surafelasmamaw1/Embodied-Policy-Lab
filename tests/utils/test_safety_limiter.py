@@ -1,14 +1,30 @@
 #!/usr/bin/env python
 
 import importlib.util
+import sys
+import types
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+UTILS_DIR = ROOT / "src" / "lerobot" / "utils"
+
+lerobot_pkg = types.ModuleType("lerobot")
+lerobot_utils_pkg = types.ModuleType("lerobot.utils")
+lerobot_utils_pkg.__path__ = [str(UTILS_DIR)]
+sys.modules.setdefault("lerobot", lerobot_pkg)
+sys.modules.setdefault("lerobot.utils", lerobot_utils_pkg)
+
+err_spec = importlib.util.spec_from_file_location("lerobot.utils.errors", UTILS_DIR / "errors.py")
+err_mod = importlib.util.module_from_spec(err_spec)
+sys.modules["lerobot.utils.errors"] = err_mod
+err_spec.loader.exec_module(err_mod)
+
 SPEC = importlib.util.spec_from_file_location(
-    "safety_limiter_standalone", ROOT / "src" / "lerobot" / "utils" / "safety_limiter.py"
+    "lerobot.utils.safety_limiter", UTILS_DIR / "safety_limiter.py"
 )
 sl = importlib.util.module_from_spec(SPEC)
+sys.modules["lerobot.utils.safety_limiter"] = sl
 SPEC.loader.exec_module(sl)
 
 
@@ -27,6 +43,19 @@ class SafetyLimiterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             sl.ActionSafetyLimiter(bounds={"j1": (1.0, -1.0)})
 
+    def test_action_watchdog(self) -> None:
+        wd = sl.ActionWatchdog(timeout_seconds=0.2)
+        self.assertFalse(wd.is_expired(now=1.0))
+        wd.mark_updated(now=1.0)
+        self.assertFalse(wd.is_expired(now=1.15))
+        wd.require_fresh(now=1.15)
+        self.assertTrue(wd.is_expired(now=1.25))
+        with self.assertRaises(err_mod.DeviceTimeoutError):
+            wd.require_fresh(now=1.25)
+        wd.reset()
+        self.assertFalse(wd.is_expired(now=10.0))
+
 
 if __name__ == "__main__":
     unittest.main()
+
