@@ -19,7 +19,14 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from study.evaluate_rollouts import evaluate_condition, format_results_markdown, load_eval_info  # noqa: E402
+from study.evaluate_rollouts import (  # noqa: E402
+    aggregate_seed_results,
+    evaluate_condition,
+    format_results_csv,
+    format_results_markdown,
+    load_eval_info,
+)
+from study.generate_report import render_html_report  # noqa: E402
 
 DEFAULT_CONFIGS = [
     ROOT / "study" / "configs" / "act_pusht_chunk10.json",
@@ -131,6 +138,13 @@ def main(argv: list[str] | None = None) -> int:
         help="Run all study configs including temporal ensembling and Diffusion Policy.",
     )
     parser.add_argument(
+        "--seeds",
+        nargs="+",
+        type=int,
+        default=None,
+        help="Optional list of random seeds to sweep across each config.",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Print planned train/eval commands without executing them.",
@@ -138,7 +152,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     selected = ALL_CONFIGS if args.all_configs else args.configs
-    configs = [load_config(p) for p in selected]
+    base_configs = [load_config(p) for p in selected]
+    configs: list[dict[str, Any]] = []
+    for cfg in base_configs:
+        seeds = args.seeds if args.seeds is not None else [int(cfg["seed"])]
+        for seed in seeds:
+            run_cfg = dict(cfg)
+            run_cfg["seed"] = seed
+            if args.seeds is not None:
+                run_cfg["output_dir"] = f"{cfg['output_dir']}_seed{seed}"
+            configs.append(run_cfg)
     if args.dry_run:
         for cfg in configs:
             print(f"=== {cfg['name']} ===")
@@ -177,6 +200,11 @@ def main(argv: list[str] | None = None) -> int:
 
     table_md = format_results_markdown(results)
     (args.results_dir / "results_table.md").write_text(table_md, encoding="utf-8")
+    (args.results_dir / "results.csv").write_text(format_results_csv(results), encoding="utf-8")
+    (args.results_dir / "report.html").write_text(render_html_report(results), encoding="utf-8")
+    if len(results) > len(base_configs):
+        agg = aggregate_seed_results(results)
+        (args.results_dir / "aggregated_summary.json").write_text(json.dumps(agg, indent=2), encoding="utf-8")
     save_comparison_plot(results, args.results_dir / "pusht_comparison.png")
     print(table_md)
     return 0

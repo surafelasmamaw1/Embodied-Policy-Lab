@@ -14,7 +14,7 @@ from study.evaluate_rollouts import (  # noqa: E402
     format_results_csv,
     format_results_markdown,
 )
-from study.run_pusht_study import ALL_CONFIGS, DEFAULT_CONFIGS, build_eval_command, build_train_command, load_config  # noqa: E402
+from study.run_pusht_study import ALL_CONFIGS, DEFAULT_CONFIGS, build_eval_command, build_train_command, load_config, main as study_main  # noqa: E402
 
 
 class PushTStudyTests(unittest.TestCase):
@@ -82,6 +82,10 @@ class PushTStudyTests(unittest.TestCase):
         self.assertEqual(len(agg), 1)
         self.assertAlmostEqual(agg[0]["success_rate_mean"], 0.75)
         self.assertAlmostEqual(agg[0]["smoothness_mean"], 2.0)
+
+    def test_multi_seed_dry_run(self) -> None:
+        exit_code = study_main(["--seeds", "42", "43", "--dry-run"])
+        self.assertEqual(exit_code, 0)
 
 
 if __name__ == "__main__":
