@@ -54,6 +54,15 @@ class KinematicsLabTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             kin.inverse_kinematics_2link(3.0, 0.0, l1=1.0, l2=1.0)
 
+    def test_minimum_jerk_trajectory(self) -> None:
+        traj = kin.minimum_jerk_trajectory([0.0, 1.0], [2.0, 5.0], num_steps=5)
+        self.assertEqual(len(traj), 5)
+        self.assertEqual(traj[0], [0.0, 1.0])
+        self.assertEqual(traj[-1], [2.0, 5.0])
+        self.assertAlmostEqual(traj[2][0], 1.0, places=6)
+        with self.assertRaises(ValueError):
+            kin.minimum_jerk_trajectory([0.0], [1.0], num_steps=1)
+
 
 if __name__ == "__main__":
     unittest.main()
