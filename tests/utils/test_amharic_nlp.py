@@ -22,6 +22,16 @@ class AmharicNlpTests(unittest.TestCase):
         self.assertGreater(am.amharic_char_ratio("ኩብ አንሳ"), 0.9)
         self.assertEqual(am.normalize_amharic_text("ቀይ፡ኩብ፣ አንሳ።"), "ቀይ ኩብ አንሳ")
 
+    def test_ethiopic_to_int(self) -> None:
+        self.assertEqual(am.ethiopic_to_int("፩"), 1)
+        self.assertEqual(am.ethiopic_to_int("፲፭"), 15)
+        self.assertEqual(am.ethiopic_to_int("፪፻፴፬"), 234)
+        self.assertEqual(am.ethiopic_to_int("፼"), 10000)
+        with self.assertRaises(ValueError):
+            am.ethiopic_to_int("")
+        with self.assertRaises(ValueError):
+            am.ethiopic_to_int("123")
+
 
 if __name__ == "__main__":
     unittest.main()
