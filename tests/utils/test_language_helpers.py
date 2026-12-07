@@ -1,14 +1,28 @@
 #!/usr/bin/env python
 
 import importlib.util
+import sys
+import types
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SPEC = importlib.util.spec_from_file_location(
-    "language_standalone", ROOT / "src" / "lerobot" / "utils" / "language.py"
-)
+UTILS_DIR = ROOT / "src" / "lerobot" / "utils"
+
+lerobot_pkg = types.ModuleType("lerobot")
+lerobot_utils_pkg = types.ModuleType("lerobot.utils")
+lerobot_utils_pkg.__path__ = [str(UTILS_DIR)]
+sys.modules.setdefault("lerobot", lerobot_pkg)
+sys.modules.setdefault("lerobot.utils", lerobot_utils_pkg)
+
+am_spec = importlib.util.spec_from_file_location("lerobot.utils.amharic_nlp", UTILS_DIR / "amharic_nlp.py")
+am_mod = importlib.util.module_from_spec(am_spec)
+sys.modules["lerobot.utils.amharic_nlp"] = am_mod
+am_spec.loader.exec_module(am_mod)
+
+SPEC = importlib.util.spec_from_file_location("lerobot.utils.language", UTILS_DIR / "language.py")
 lang = importlib.util.module_from_spec(SPEC)
+sys.modules["lerobot.utils.language"] = lang
 SPEC.loader.exec_module(lang)
 
 
@@ -49,6 +63,15 @@ class LanguageHelpersTests(unittest.TestCase):
             lang.truncate_semantic_messages(convo, max_non_system=-1)
         kws = lang.extract_action_keywords("Pick up and push the T-block", ["push", "grasp", "pick"])
         self.assertEqual(kws, ["pick", "push"])
+
+    def test_detect_semantic_message_language(self) -> None:
+        self.assertEqual(lang.detect_semantic_message_language([{"role": "user", "content": "ቀይ ኩብ አንሳ"}]), "am")
+        self.assertEqual(lang.detect_semantic_message_language([{"role": "user", "content": "Pick the cube"}]), "en")
+        self.assertEqual(
+            lang.detect_semantic_message_language([{"role": "user", "content": "Push the ኩብ"}]),
+            "mixed",
+        )
+        self.assertEqual(lang.detect_semantic_message_language([{"role": "user", "content": "   "}]), "empty")
 
 
 if __name__ == "__main__":
