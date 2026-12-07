@@ -21,6 +21,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from .amharic_nlp import amharic_char_ratio, contains_amharic
+
 
 def semantic_message_content_text(content: Any) -> str:
     """Return the text payload from plain or HF-style multimodal message content."""
@@ -158,3 +160,20 @@ def extract_action_keywords(text: str, candidates: Sequence[str]) -> list[str]:
     """Return sorted unique candidate action verbs/nouns present in ``text`` (case-insensitive)."""
     lowered = text.lower()
     return sorted({kw for kw in candidates if kw.lower() in lowered})
+
+
+def detect_semantic_message_language(
+    messages: Sequence[Mapping[str, Any]],
+    *,
+    role: str | None = None,
+) -> str:
+    """Classify semantic message text as ``'am'``, ``'en'``, ``'mixed'``, or ``'empty'``."""
+    text = join_semantic_message_text(messages, role=role, separator=" ").strip()
+    if not text:
+        return "empty"
+    if not contains_amharic(text):
+        return "en"
+    ratio = amharic_char_ratio(text)
+    if ratio >= 0.7:
+        return "am"
+    return "mixed"
