@@ -1,0 +1,27 @@
+#!/usr/bin/env python
+
+import importlib.util
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SPEC = importlib.util.spec_from_file_location(
+    "amharic_nlp_standalone", ROOT / "src" / "lerobot" / "utils" / "amharic_nlp.py"
+)
+am = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(am)
+
+
+class AmharicNlpTests(unittest.TestCase):
+    def test_script_detection_and_normalization(self) -> None:
+        self.assertTrue(am.is_ethiopic_char("አ"))
+        self.assertFalse(am.is_ethiopic_char("A"))
+        self.assertTrue(am.contains_amharic("ቀይ ኩብ አንሳ"))
+        self.assertFalse(am.contains_amharic("pick up the red cube"))
+        self.assertEqual(am.amharic_char_ratio("   "), 0.0)
+        self.assertGreater(am.amharic_char_ratio("ኩብ አንሳ"), 0.9)
+        self.assertEqual(am.normalize_amharic_text("ቀይ፡ኩብ፣ አንሳ።"), "ቀይ ኩብ አንሳ")
+
+
+if __name__ == "__main__":
+    unittest.main()
