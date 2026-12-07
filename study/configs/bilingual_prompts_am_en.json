@@ -1,0 +1,38 @@
+[
+  {
+    "id": "am_pick_red_cube",
+    "language": "am",
+    "prompt": "ቀይ ኩብ አንሳ።",
+    "expected_intents": ["red", "cube", "pick"]
+  },
+  {
+    "id": "am_push_blue_block_left",
+    "language": "am",
+    "prompt": "ሰማያዊ ብሎክ ግራ ግፋ።",
+    "expected_intents": ["blue", "block", "left", "push"]
+  },
+  {
+    "id": "am_place_green_cube_table",
+    "language": "am",
+    "prompt": "አረንጓዴ ኩብ ጠረጴዛ ላይ አስቀምጥ።",
+    "expected_intents": ["green", "cube", "table", "up", "place"]
+  },
+  {
+    "id": "am_stop_gripper",
+    "language": "am",
+    "prompt": "አቁም እና ክፈት።",
+    "expected_intents": ["stop", "open"]
+  },
+  {
+    "id": "mixed_pusht_target",
+    "language": "mixed",
+    "prompt": "T-block ግፋ ወደ ኢላማ",
+    "expected_intents": ["push", "target"]
+  },
+  {
+    "id": "en_grasp_yellow_block",
+    "language": "en",
+    "prompt": "Grasp yellow block right",
+    "expected_intents": ["grasp", "yellow", "block", "right"]
+  }
+]
