@@ -33,3 +33,50 @@ def normalize_amharic_text(text: str) -> str:
     """Normalize Amharic punctuation (e.g. ``።``, ``፣``, ``፡``) and collapse whitespace."""
     cleaned = _AMHARIC_PUNCT_RE.sub(" ", text)
     return " ".join(cleaned.split())
+
+
+_ETHIOPIC_NUMERALS: dict[str, int] = {
+    "፩": 1,
+    "፪": 2,
+    "፫": 3,
+    "፬": 4,
+    "፭": 5,
+    "፮": 6,
+    "፯": 7,
+    "፰": 8,
+    "፱": 9,
+    "፲": 10,
+    "፳": 20,
+    "፴": 30,
+    "፵": 40,
+    "፶": 50,
+    "፷": 60,
+    "፸": 70,
+    "፹": 80,
+    "፺": 90,
+    "፻": 100,
+    "፼": 10000,
+}
+
+
+def ethiopic_to_int(numeral: str) -> int:
+    """Convert an Ethiopic (Ge'ez) numeral string (1..999999) into an integer."""
+    cleaned = numeral.strip()
+    if not cleaned:
+        raise ValueError("numeral must be a non-empty string.")
+    total = 0
+    current = 0
+    for ch in cleaned:
+        if ch not in _ETHIOPIC_NUMERALS:
+            raise ValueError(f"Unsupported Ethiopic numeral character: {ch!r}")
+        val = _ETHIOPIC_NUMERALS[ch]
+        if val == 100:
+            current = (current or 1) * 100
+            total += current
+            current = 0
+        elif val == 10000:
+            total = (total + (current or 1)) * 10000
+            current = 0
+        else:
+            current += val
+    return total + current
