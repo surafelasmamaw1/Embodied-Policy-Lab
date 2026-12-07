@@ -80,3 +80,53 @@ def ethiopic_to_int(numeral: str) -> int:
         else:
             current += val
     return total + current
+
+
+AMHARIC_ROBOT_LEXICON: dict[str, str] = {
+    "አንሳ": "pick",
+    "ያዝ": "grasp",
+    "አስቀምጥ": "place",
+    "ግፋ": "push",
+    "ጎትት": "pull",
+    "ክፈት": "open",
+    "ዝጋ": "close",
+    "አቁም": "stop",
+    "ግራ": "left",
+    "ቀኝ": "right",
+    "ፊት": "forward",
+    "ኋላ": "backward",
+    "ላይ": "up",
+    "ታች": "down",
+    "ቀይ": "red",
+    "ሰማያዊ": "blue",
+    "አረንጓዴ": "green",
+    "ቢጫ": "yellow",
+    "ኩብ": "cube",
+    "ብሎክ": "block",
+    "ጠረጴዛ": "table",
+    "ኢላማ": "target",
+}
+
+
+def extract_amharic_robot_intents(command: str) -> list[str]:
+    """Extract canonical English robotics intent tokens from an Amharic or mixed command."""
+    normalized = normalize_amharic_text(command)
+    tokens = normalized.split()
+    intents: list[str] = []
+    for tok in tokens:
+        if tok in AMHARIC_ROBOT_LEXICON:
+            mapped = AMHARIC_ROBOT_LEXICON[tok]
+            if mapped not in intents:
+                intents.append(mapped)
+        elif tok.isascii() and tok.isalpha():
+            lowered = tok.lower()
+            if lowered not in intents:
+                intents.append(lowered)
+    return intents
+
+
+def normalize_amharic_robot_command(command: str) -> str:
+    """Translate known Amharic robotics terms into a canonical English prompt string."""
+    normalized = normalize_amharic_text(command)
+    mapped_tokens = [AMHARIC_ROBOT_LEXICON.get(tok, tok) for tok in normalized.split()]
+    return " ".join(mapped_tokens)
