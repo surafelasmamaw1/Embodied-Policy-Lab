@@ -32,6 +32,15 @@ class AmharicNlpTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             am.ethiopic_to_int("123")
 
+    def test_amharic_robot_command_mapping(self) -> None:
+        intents = am.extract_amharic_robot_intents("ቀይ ኩብ አንሳ።")
+        self.assertEqual(intents, ["red", "cube", "pick"])
+        mixed = am.extract_amharic_robot_intents("T-block ግፋ ወደ ኢላማ")
+        self.assertIn("push", mixed)
+        self.assertIn("target", mixed)
+        translated = am.normalize_amharic_robot_command("ሰማያዊ ብሎክ ወደ ግራ ግፋ")
+        self.assertEqual(translated, "blue block ወደ left push")
+
 
 if __name__ == "__main__":
     unittest.main()
