@@ -111,3 +111,33 @@ class ControlLoopProfiler:
             "p95_s": ordered[p95_idx],
             "achieved_fps": (1.0 / mean_s) if mean_s > 0 else 0.0,
         }
+
+
+class ControlLoopBudgetMonitor:
+    """Tracks deadline misses against a target control-loop frequency."""
+
+    def __init__(self, target_fps: float) -> None:
+        if target_fps <= 0:
+            raise ValueError(f"target_fps must be > 0, got {target_fps}")
+        self.target_fps = float(target_fps)
+        self.budget_seconds = 1.0 / self.target_fps
+        self.total_ticks = 0
+        self.missed_ticks = 0
+        self.max_overrun_seconds = 0.0
+
+    def record_tick(self, elapsed_seconds: float) -> bool:
+        """Record an iteration duration and return True if within budget."""
+        if elapsed_seconds < 0:
+            raise ValueError(f"elapsed_seconds must be >= 0, got {elapsed_seconds}")
+        self.total_ticks += 1
+        overrun = elapsed_seconds - self.budget_seconds
+        if overrun > 0:
+            self.missed_ticks += 1
+            if overrun > self.max_overrun_seconds:
+                self.max_overrun_seconds = overrun
+            return False
+        return True
+
+    def miss_rate(self) -> float:
+        """Return fraction of ticks that exceeded the frame budget."""
+        return (self.missed_ticks / self.total_ticks) if self.total_ticks else 0.0
