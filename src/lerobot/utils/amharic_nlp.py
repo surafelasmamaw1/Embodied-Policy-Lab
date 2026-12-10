@@ -130,3 +130,43 @@ def normalize_amharic_robot_command(command: str) -> str:
     normalized = normalize_amharic_text(command)
     mapped_tokens = [AMHARIC_ROBOT_LEXICON.get(tok, tok) for tok in normalized.split()]
     return " ".join(mapped_tokens)
+
+
+_CLAUSE_SPLIT_RE = re.compile(r"\s*(?:እና|ከዚያ|፣)\s*")
+_ACTIONS = {"pick", "grasp", "place", "push", "pull", "open", "close", "stop"}
+_COLORS = {"red", "blue", "green", "yellow"}
+_DIRECTIONS = {"left", "right", "forward", "backward", "up", "down"}
+_OBJECTS = {"cube", "block", "table", "target"}
+
+
+def split_amharic_compound_commands(command: str) -> list[str]:
+    """Split a compound Amharic instruction on ``እና``, ``ከዚያ``, or ``፣``."""
+    parts = [normalize_amharic_text(p) for p in _CLAUSE_SPLIT_RE.split(command)]
+    return [p for p in parts if p]
+
+
+def parse_repeat_count(clause: str) -> int:
+    """Extract an Ethiopic or Arabic repetition count from a clause (defaults to 1)."""
+    for tok in normalize_amharic_text(clause).split():
+        if tok.isdigit():
+            return max(1, int(tok))
+        if all(ch in _ETHIOPIC_NUMERALS for ch in tok):
+            return max(1, ethiopic_to_int(tok))
+    return 1
+
+
+def parse_amharic_action_plan(command: str) -> list[dict[str, object]]:
+    """Parse a compound Amharic/mixed command into structured robot action steps."""
+    plan: list[dict[str, object]] = []
+    for clause in split_amharic_compound_commands(command):
+        intents = extract_amharic_robot_intents(clause)
+        step = {
+            "raw_clause": clause,
+            "action": next((t for t in intents if t in _ACTIONS), None),
+            "color": next((t for t in intents if t in _COLORS), None),
+            "target": next((t for t in intents if t in _OBJECTS), None),
+            "direction": next((t for t in intents if t in _DIRECTIONS), None),
+            "repeat": parse_repeat_count(clause),
+        }
+        plan.append(step)
+    return plan
