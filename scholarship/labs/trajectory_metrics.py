@@ -132,3 +132,39 @@ def goal_convergence_step(
             return idx
     return None
 
+
+def dynamic_time_warping_distance(
+    traj_a: Sequence[Sequence[float]],
+    traj_b: Sequence[Sequence[float]],
+) -> float:
+    """Compute Dynamic Time Warping (DTW) L2 alignment distance between two trajectories."""
+    if not traj_a or not traj_b:
+        raise ValueError("Both trajectories must be non-empty.")
+    dim = len(traj_a[0])
+    if any(len(p) != dim for p in traj_a) or any(len(p) != dim for p in traj_b):
+        raise ValueError("All trajectory points must share the same dimensionality.")
+    n, m = len(traj_a), len(traj_b)
+    dp = [[math.inf] * (m + 1) for _ in range(n + 1)]
+    dp[0][0] = 0.0
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            cost = math.sqrt(sum((a - b) ** 2 for a, b in zip(traj_a[i - 1], traj_b[j - 1], strict=True)))
+            dp[i][j] = cost + min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])
+    return dp[n][m]
+
+
+def dimensionless_jerk_metric(trajectory: Sequence[Sequence[float]], dt: float = 1.0) -> float:
+    """Compute a scale-normalized dimensionless jerk smoothness score (lower = smoother)."""
+    if dt <= 0:
+        raise ValueError(f"dt must be > 0, got {dt}")
+    if len(trajectory) < 4:
+        return 0.0
+    total_path = 0.0
+    for a, b in zip(trajectory, trajectory[1:], strict=False):
+        total_path += math.sqrt(sum((y - x) ** 2 for x, y in zip(a, b, strict=True)))
+    if total_path == 0.0:
+        return 0.0
+    duration = (len(trajectory) - 1) * dt
+    mean_jerk = trajectory_jerk(trajectory) / (dt**3)
+    return (mean_jerk * (duration**3)) / total_path
+
