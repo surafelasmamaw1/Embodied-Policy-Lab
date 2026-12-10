@@ -63,6 +63,14 @@ class KinematicsLabTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             kin.minimum_jerk_trajectory([0.0], [1.0], num_steps=1)
 
+    def test_quaternion_and_slerp(self) -> None:
+        q0 = kin.Quaternion(1.0, 0.0, 0.0, 0.0)
+        q1 = kin.Quaternion(math.cos(math.pi / 4), 0.0, 0.0, math.sin(math.pi / 4))
+        mid = kin.Quaternion.slerp(q0, q1, 0.5)
+        mat = mid.to_rotation_matrix()
+        self.assertAlmostEqual(kin.determinant_3x3(mat), 1.0, places=6)
+        self.assertAlmostEqual(mid.w, math.cos(math.pi / 8), places=6)
+
 
 if __name__ == "__main__":
     unittest.main()
