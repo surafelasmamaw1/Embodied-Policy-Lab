@@ -48,6 +48,15 @@ class RobotUtilsTimingTests(unittest.TestCase):
         profiler.reset()
         self.assertEqual(profiler.summary()["count"], 0)
 
+    def test_control_loop_budget_monitor(self) -> None:
+        mon = robot_utils.ControlLoopBudgetMonitor(target_fps=50.0)  # 0.02s budget
+        self.assertTrue(mon.record_tick(0.015))
+        self.assertFalse(mon.record_tick(0.030))
+        self.assertEqual(mon.total_ticks, 2)
+        self.assertEqual(mon.missed_ticks, 1)
+        self.assertAlmostEqual(mon.miss_rate(), 0.5)
+        self.assertAlmostEqual(mon.max_overrun_seconds, 0.01)
+
 
 if __name__ == "__main__":
     unittest.main()
