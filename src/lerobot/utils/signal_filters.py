@@ -95,3 +95,38 @@ class MedianFilter:
         self._window.append(values)
         return [float(median(row[i] for row in self._window)) for i in range(self._dim)]
 
+
+class KalmanFilter1D:
+    """Scalar 1D Kalman filter for noisy joint-angle or distance sensor readings."""
+
+    def __init__(
+        self,
+        process_variance: float = 1e-3,
+        measurement_variance: float = 1e-2,
+        initial_estimate: float = 0.0,
+        initial_covariance: float = 1.0,
+    ) -> None:
+        if process_variance <= 0 or measurement_variance <= 0 or initial_covariance <= 0:
+            raise ValueError("Variances and initial_covariance must be > 0.")
+        self.q = float(process_variance)
+        self.r = float(measurement_variance)
+        self._initial_estimate = float(initial_estimate)
+        self._initial_covariance = float(initial_covariance)
+        self.estimate = self._initial_estimate
+        self.covariance = self._initial_covariance
+
+    def reset(self, estimate: float | None = None) -> None:
+        """Reset state estimate and error covariance."""
+        self.estimate = self._initial_estimate if estimate is None else float(estimate)
+        self.covariance = self._initial_covariance
+
+    def update(self, measurement: float) -> float:
+        """Perform predict + measurement update and return the filtered estimate."""
+        # Predict
+        pred_cov = self.covariance + self.q
+        # Update
+        gain = pred_cov / (pred_cov + self.r)
+        self.estimate = self.estimate + gain * (float(measurement) - self.estimate)
+        self.covariance = (1.0 - gain) * pred_cov
+        return self.estimate
+
