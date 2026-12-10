@@ -34,5 +34,20 @@
     "language": "en",
     "prompt": "Grasp yellow block right",
     "expected_intents": ["grasp", "yellow", "block", "right"]
+  },
+  {
+    "id": "am_multistep_pick_and_place",
+    "language": "am",
+    "prompt": "ቀይ ኩብ ፪ ጊዜ አንሳ ከዚያ ጠረጴዛ ላይ አስቀምጥ",
+    "expected_intents": ["red", "cube", "pick", "table", "up", "place"],
+    "expected_steps": 2
+  },
+  {
+    "id": "am_multistep_push_and_stop",
+    "language": "am",
+    "prompt": "ሰማያዊ ብሎክ ፫ ጊዜ ግራ ግፋ እና አቁም",
+    "expected_intents": ["blue", "block", "left", "push", "stop"],
+    "expected_steps": 2
   }
 ]
+
