@@ -41,6 +41,15 @@ class SignalFiltersTests(unittest.TestCase):
         self.assertEqual(mf.update([100.0]), [50.5])
         self.assertEqual(mf.update([2.0]), [2.0])
 
+    def test_kalman_filter_1d(self) -> None:
+        kf = sf.KalmanFilter1D(process_variance=1e-3, measurement_variance=1e-1, initial_estimate=0.0)
+        est = 0.0
+        for z in [1.1, 0.9, 1.05, 0.98, 1.0]:
+            est = kf.update(z)
+        self.assertAlmostEqual(est, 1.0, delta=0.2)
+        kf.reset(estimate=5.0)
+        self.assertEqual(kf.estimate, 5.0)
+
 
 if __name__ == "__main__":
     unittest.main()
