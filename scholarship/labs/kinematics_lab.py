@@ -203,3 +203,93 @@ class Quaternion:
             s0 * a.z + s1 * b.z,
         ).normalized()
 
+
+def forward_kinematics_3link(
+    theta1: float,
+    theta2: float,
+    theta3: float,
+    l1: float = 1.0,
+    l2: float = 1.0,
+    l3: float = 1.0,
+) -> tuple[float, float, float]:
+    """Compute planar ``(x, y, phi)`` end-effector pose for a 3-link arm."""
+    if l1 <= 0 or l2 <= 0 or l3 <= 0:
+        raise ValueError("All link lengths must be > 0.")
+    a1 = theta1
+    a12 = theta1 + theta2
+    a123 = a12 + theta3
+    x = l1 * math.cos(a1) + l2 * math.cos(a12) + l3 * math.cos(a123)
+    y = l1 * math.sin(a1) + l2 * math.sin(a12) + l3 * math.sin(a123)
+    return (x, y, a123)
+
+
+def jacobian_3link(
+    theta1: float,
+    theta2: float,
+    theta3: float,
+    l1: float = 1.0,
+    l2: float = 1.0,
+    l3: float = 1.0,
+) -> tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]:
+    """Compute the 3x3 planar Jacobian for ``(x, y, phi)``."""
+    if l1 <= 0 or l2 <= 0 or l3 <= 0:
+        raise ValueError("All link lengths must be > 0.")
+    a1 = theta1
+    a12 = theta1 + theta2
+    a123 = a12 + theta3
+    j13 = -l3 * math.sin(a123)
+    j12 = -l2 * math.sin(a12) + j13
+    j11 = -l1 * math.sin(a1) + j12
+    j23 = l3 * math.cos(a123)
+    j22 = l2 * math.cos(a12) + j23
+    j21 = l1 * math.cos(a1) + j22
+    return (
+        (j11, j12, j13),
+        (j21, j22, j23),
+        (1.0, 1.0, 1.0),
+    )
+
+
+def trapezoidal_velocity_profile(
+    start: float,
+    end: float,
+    max_vel: float,
+    max_acc: float,
+    dt: float,
+) -> list[float]:
+    """Generate a 1D time-optimal trapezoidal (or triangular) velocity-profile position sequence."""
+    if max_vel <= 0 or max_acc <= 0 or dt <= 0:
+        raise ValueError("max_vel, max_acc, and dt must all be > 0.")
+    dist = end - start
+    if dist == 0.0:
+        return [float(start)]
+    sign = 1.0 if dist > 0 else -1.0
+    d = abs(dist)
+    t_acc = max_vel / max_acc
+    d_acc = 0.5 * max_acc * t_acc * t_acc
+    if 2.0 * d_acc >= d:
+        # Triangular profile
+        t_acc = math.sqrt(d / max_acc)
+        total_t = 2.0 * t_acc
+        t_cruise = 0.0
+        v_peak = max_acc * t_acc
+    else:
+        t_cruise = (d - 2.0 * d_acc) / max_vel
+        total_t = 2.0 * t_acc + t_cruise
+        v_peak = max_vel
+
+    n_steps = max(2, int(math.ceil(total_t / dt)) + 1)
+    positions: list[float] = []
+    for i in range(n_steps):
+        t = min(total_t, i * dt)
+        if t <= t_acc:
+            s = 0.5 * max_acc * t * t
+        elif t <= t_acc + t_cruise:
+            s = 0.5 * max_acc * t_acc * t_acc + v_peak * (t - t_acc)
+        else:
+            t_dec = total_t - t
+            s = d - 0.5 * max_acc * t_dec * t_dec
+        positions.append(start + sign * s)
+    positions[-1] = float(end)
+    return positions
+
