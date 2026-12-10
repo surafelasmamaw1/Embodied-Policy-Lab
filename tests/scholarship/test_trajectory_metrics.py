@@ -49,6 +49,14 @@ class TrajectoryMetricsTests(unittest.TestCase):
         self.assertEqual(tm.goal_convergence_step(detour, [2.0, 0.0], tolerance=0.1), 2)
         self.assertIsNone(tm.goal_convergence_step(detour, [5.0, 5.0], tolerance=0.1))
 
+    def test_dtw_and_dimensionless_jerk(self) -> None:
+        a = [[0.0, 0.0], [1.0, 0.0], [2.0, 0.0]]
+        b = [[0.0, 0.0], [0.5, 0.0], [1.0, 0.0], [2.0, 0.0]]
+        self.assertAlmostEqual(tm.dynamic_time_warping_distance(a, a), 0.0)
+        self.assertGreaterEqual(tm.dynamic_time_warping_distance(a, b), 0.0)
+        linear = [[0.0, 0.0], [1.0, 0.0], [2.0, 0.0], [3.0, 0.0]]
+        self.assertAlmostEqual(tm.dimensionless_jerk_metric(linear, dt=0.1), 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()
