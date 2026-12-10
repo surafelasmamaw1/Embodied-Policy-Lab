@@ -14,6 +14,7 @@ from study.evaluate_rollouts import (  # noqa: E402
     format_results_csv,
     format_results_markdown,
 )
+from study.generate_report import render_html_report  # noqa: E402
 from study.run_pusht_study import ALL_CONFIGS, DEFAULT_CONFIGS, build_eval_command, build_train_command, load_config, main as study_main  # noqa: E402
 
 
@@ -86,6 +87,14 @@ class PushTStudyTests(unittest.TestCase):
     def test_multi_seed_dry_run(self) -> None:
         exit_code = study_main(["--seeds", "42", "43", "--dry-run"])
         self.assertEqual(exit_code, 0)
+
+    def test_render_html_report(self) -> None:
+        html_out = render_html_report(
+            [{"name": "act_pusht_chunk10", "chunk_size": 10, "seed": 42, "success_rate": 0.8, "mean_smoothness": 1.25}]
+        )
+        self.assertIn("<svg", html_out)
+        self.assertIn("act_pusht_chunk10", html_out)
+        self.assertIn("80.0%", html_out)
 
 
 if __name__ == "__main__":
