@@ -141,3 +141,25 @@ class ControlLoopBudgetMonitor:
     def miss_rate(self) -> float:
         """Return fraction of ticks that exceeded the frame budget."""
         return (self.missed_ticks / self.total_ticks) if self.total_ticks else 0.0
+
+
+class RateLimiter:
+    """Deterministic non-blocking rate gate for periodic logging or telemetry."""
+
+    def __init__(self, interval_seconds: float) -> None:
+        if interval_seconds <= 0:
+            raise ValueError(f"interval_seconds must be > 0, got {interval_seconds}")
+        self.interval_seconds = float(interval_seconds)
+        self._last_fire: float | None = None
+
+    def reset(self) -> None:
+        """Reset the gate so the next ``should_run()`` call returns True."""
+        self._last_fire = None
+
+    def should_run(self, now: float | None = None) -> bool:
+        """Return True if at least ``interval_seconds`` have elapsed since the last trigger."""
+        current = time.perf_counter() if now is None else float(now)
+        if self._last_fire is None or (current - self._last_fire) >= self.interval_seconds:
+            self._last_fire = current
+            return True
+        return False
