@@ -51,7 +51,27 @@ def evaluate_bilingual_prompts(benchmark_path: Path = DEFAULT_BENCHMARK_PATH) ->
     }
 
 
+def evaluate_action_plan_benchmark(benchmark_path: Path = DEFAULT_BENCHMARK_PATH) -> dict[str, Any]:
+    """Evaluate structured multi-step action-plan parsing on cases with ``expected_steps``."""
+    cases = [c for c in json.loads(benchmark_path.read_text(encoding="utf-8")) if "expected_steps" in c]
+    passed = 0
+    details: list[dict[str, Any]] = []
+    for case in cases:
+        plan = _am.parse_amharic_action_plan(case["prompt"])
+        ok = len(plan) == int(case["expected_steps"]) and all(step["action"] is not None for step in plan)
+        if ok:
+            passed += 1
+        details.append({"id": case["id"], "passed": ok, "num_steps": len(plan), "plan": plan})
+    return {
+        "total": len(cases),
+        "passed": passed,
+        "accuracy": (passed / len(cases)) if cases else 0.0,
+        "details": details,
+    }
+
+
 if __name__ == "__main__":
     report = evaluate_bilingual_prompts()
     print(f"Bilingual Intent Accuracy: {report['matched']}/{report['total']} ({report['accuracy']*100:.1f}%)")
     sys.exit(0 if report["matched"] == report["total"] else 1)
+
