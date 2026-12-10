@@ -49,13 +49,7 @@ pip install -e .
 ### 2. Run Custom Utility & Lab Tests
 
 ```bash
-python tests/utils/test_errors_and_decorators.py
-python tests/utils/test_robot_utils_timing.py
-python tests/utils/test_io_utils_helpers.py
-python tests/utils/test_language_helpers.py
-python tests/utils/test_process_summary.py
-python tests/scholarship/test_kinematics_lab.py
-python tests/scholarship/test_trajectory_metrics.py
+python scripts/run_unit_tests.py
 ```
 
 ### 3. Example Control Loop Pattern
@@ -116,9 +110,9 @@ How does action chunking horizon (`chunk_size = n_action_steps = 10` vs `50`) af
    ```
 
 ### What I Changed from LeRobot
-- Added the PushT study harness ([study/run_pusht_study.py](./study/run_pusht_study.py), [study/evaluate_rollouts.py](./study/evaluate_rollouts.py), [study/generate_report.py](./study/generate_report.py), [study/configs/](./study/configs/), [study/pusht_act_study.ipynb](./study/pusht_act_study.ipynb)) supporting ACT (`chunk_size=10`, `50`, temporal ensembling), Diffusion Policy, `--seeds` sweeps, CSV/HTML reporting, and multi-seed aggregation.
-- Added pure-Python rollout evaluation & kinematics modules ([trajectory_metrics.py](./scholarship/labs/trajectory_metrics.py) with MSE/MAE, smoothness, jerk, chunk consistency, path efficiency, goal convergence; [kinematics_lab.py](./scholarship/labs/kinematics_lab.py) with 2D/3D rotations, 2-link FK/IK/Jacobian, cubic Hermite, and minimum-jerk trajectory planning).
-- Enhanced `src/lerobot/utils/` with `ActionSafetyLimiter` & `ActionWatchdog` ([safety_limiter.py](./src/lerobot/utils/safety_limiter.py)), `ExponentialMovingAverageFilter`/`SlidingWindowFilter`/`MedianFilter` ([signal_filters.py](./src/lerobot/utils/signal_filters.py)), `EpisodeBuffer` ([episode_buffer.py](./src/lerobot/utils/episode_buffer.py)), `TrajectorySchemaValidator` ([schema_validator.py](./src/lerobot/utils/schema_validator.py)), Amharic & Ethiopic-numeral robotics NLP utilities ([amharic_nlp.py](./src/lerobot/utils/amharic_nlp.py)) + bilingual prompt benchmark ([bilingual_eval.py](./study/bilingual_eval.py), [README.am.md](./README.am.md)), `rate_limit_sleep` & `ControlLoopProfiler` ([robot_utils.py](./src/lerobot/utils/robot_utils.py)), `DeviceTimeoutError`/`DeviceConfigurationError` ([errors.py](./src/lerobot/utils/errors.py)), `retry_on_connection_error` ([decorators.py](./src/lerobot/utils/decorators.py)), `safe_load_json`/`atomic_write_json`/`append_jsonl` ([io_utils.py](./src/lerobot/utils/io_utils.py)), semantic message helpers ([language.py](./src/lerobot/utils/language.py)), and `get_system_info_summary`/`format_system_info_markdown` ([process.py](./src/lerobot/utils/process.py)), backed by standalone `unittest` suites in `tests/`.
+- Added the PushT study harness ([study/run_pusht_study.py](./study/run_pusht_study.py), [study/evaluate_rollouts.py](./study/evaluate_rollouts.py), [study/generate_report.py](./study/generate_report.py), [study/experiment_registry.py](./study/experiment_registry.py), [study/configs/](./study/configs/), [study/pusht_act_study.ipynb](./study/pusht_act_study.ipynb)) supporting ACT (`chunk_size=10`, `50`, temporal ensembling), Diffusion Policy, `--seeds` sweeps, config fingerprinting, CSV/HTML reporting, and multi-seed aggregation.
+- Added pure-Python rollout evaluation & kinematics modules ([trajectory_metrics.py](./scholarship/labs/trajectory_metrics.py) with MSE/MAE, smoothness, jerk, dimensionless jerk, DTW distance, chunk consistency, path efficiency, goal convergence; [kinematics_lab.py](./scholarship/labs/kinematics_lab.py) with 2D/3D rotations, `Quaternion`/SLERP, 2-link FK/IK/Jacobian, 3-link FK/Jacobian, cubic Hermite, trapezoidal, and minimum-jerk trajectory planning).
+- Enhanced `src/lerobot/utils/` with `PIDController` ([pid_controller.py](./src/lerobot/utils/pid_controller.py)), `ActionSafetyLimiter`, `ActionWatchdog` & `VelocityAccelerationLimiter` ([safety_limiter.py](./src/lerobot/utils/safety_limiter.py)), `ExponentialMovingAverageFilter`/`SlidingWindowFilter`/`MedianFilter`/`KalmanFilter1D` ([signal_filters.py](./src/lerobot/utils/signal_filters.py)), `EpisodeBuffer` ([episode_buffer.py](./src/lerobot/utils/episode_buffer.py)), `TrajectorySchemaValidator` & `EpisodeStatisticsAggregator` ([schema_validator.py](./src/lerobot/utils/schema_validator.py)), Amharic/Ethiopic-numeral NLP & structured action-plan parsing ([amharic_nlp.py](./src/lerobot/utils/amharic_nlp.py)) + bilingual prompt benchmark ([bilingual_eval.py](./study/bilingual_eval.py), [README.am.md](./README.am.md)), `rate_limit_sleep`/`ControlLoopProfiler`/`ControlLoopBudgetMonitor`/`RateLimiter` ([robot_utils.py](./src/lerobot/utils/robot_utils.py)), `DeviceTimeoutError`/`DeviceConfigurationError` ([errors.py](./src/lerobot/utils/errors.py)), `retry_on_connection_error` ([decorators.py](./src/lerobot/utils/decorators.py)), `safe_load_json`/`atomic_write_json`/`append_jsonl` ([io_utils.py](./src/lerobot/utils/io_utils.py)), bilingual semantic message helpers ([language.py](./src/lerobot/utils/language.py)), and `get_system_info_summary`/`format_system_info_markdown` ([process.py](./src/lerobot/utils/process.py)), all verified via [scripts/run_unit_tests.py](./scripts/run_unit_tests.py).
 
 ---
 
