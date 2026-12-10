@@ -84,3 +84,44 @@ class ActionWatchdog:
                 timeout_seconds=self.timeout_seconds,
             )
 
+
+class VelocityAccelerationLimiter:
+    """Clamps per-step velocity (delta) and acceleration (second difference) on joint vectors."""
+
+    def __init__(self, max_velocity: float, max_acceleration: float) -> None:
+        if max_velocity <= 0 or max_acceleration <= 0:
+            raise ValueError("max_velocity and max_acceleration must both be > 0.")
+        self.max_velocity = float(max_velocity)
+        self.max_acceleration = float(max_acceleration)
+        self._prev_pos: list[float] | None = None
+        self._prev_vel: list[float] | None = None
+
+    def reset(self) -> None:
+        """Clear previous position and velocity history."""
+        self._prev_pos = None
+        self._prev_vel = None
+
+    def step(self, target_pos: list[float] | tuple[float, ...], dt: float) -> list[float]:
+        """Return a rate- and acceleration-limited position for step size ``dt``."""
+        if dt <= 0:
+            raise ValueError(f"dt must be > 0, got {dt}")
+        pos = [float(x) for x in target_pos]
+        if self._prev_pos is None:
+            self._prev_pos = list(pos)
+            self._prev_vel = [0.0] * len(pos)
+            return list(pos)
+        if len(pos) != len(self._prev_pos):
+            raise ValueError(f"Expected dim {len(self._prev_pos)}, got {len(pos)}.")
+        assert self._prev_vel is not None
+        new_pos: list[float] = []
+        new_vel: list[float] = []
+        for p, prev_p, prev_v in zip(pos, self._prev_pos, self._prev_vel, strict=True):
+            desired_v = (p - prev_p) / dt
+            dv = max(-self.max_acceleration * dt, min(self.max_acceleration * dt, desired_v - prev_v))
+            clamped_v = max(-self.max_velocity, min(self.max_velocity, prev_v + dv))
+            new_vel.append(clamped_v)
+            new_pos.append(prev_p + clamped_v * dt)
+        self._prev_pos = new_pos
+        self._prev_vel = new_vel
+        return list(new_pos)
+
