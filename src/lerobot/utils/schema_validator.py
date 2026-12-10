@@ -49,3 +49,54 @@ class TrajectorySchemaValidator:
                 if prev_ts is not None and ts < prev_ts:
                     raise ValueError(f"Timestamps must be non-decreasing: {prev_ts} -> {ts} at step {step_idx}.")
                 prev_ts = ts
+
+
+class EpisodeStatisticsAggregator:
+    """Computes per-dimension min, max, mean, and std across validated action/state vectors."""
+
+    def __init__(self) -> None:
+        self._count = 0
+        self._dim: int | None = None
+        self._mins: list[float] = []
+        self._maxs: list[float] = []
+        self._means: list[float] = []
+        self._m2: list[float] = []
+
+    def update(self, vector: Sequence[float]) -> None:
+        """Update running Welford statistics with a single observation or action vector."""
+        if not vector:
+            raise ValueError("vector must be non-empty.")
+        vals = [float(v) for v in vector]
+        if self._dim is None:
+            self._dim = len(vals)
+            self._mins = list(vals)
+            self._maxs = list(vals)
+            self._means = [0.0] * self._dim
+            self._m2 = [0.0] * self._dim
+        elif len(vals) != self._dim:
+            raise ValueError(f"Expected dim {self._dim}, got {len(vals)}.")
+
+        self._count += 1
+        for i, x in enumerate(vals):
+            if x < self._mins[i]:
+                self._mins[i] = x
+            if x > self._maxs[i]:
+                self._maxs[i] = x
+            delta = x - self._means[i]
+            self._means[i] += delta / self._count
+            self._m2[i] += delta * (x - self._means[i])
+
+    def summary(self) -> dict[str, Any]:
+        """Return count, min, max, mean, and population std vectors."""
+        if self._count == 0:
+            return {"count": 0, "min": [], "max": [], "mean": [], "std": []}
+        assert self._dim is not None
+        stds = [math.sqrt(m2 / self._count) for m2 in self._m2]
+        return {
+            "count": self._count,
+            "min": list(self._mins),
+            "max": list(self._maxs),
+            "mean": list(self._means),
+            "std": stds,
+        }
+
