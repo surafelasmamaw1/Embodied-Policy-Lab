@@ -41,6 +41,21 @@ class AmharicNlpTests(unittest.TestCase):
         translated = am.normalize_amharic_robot_command("ሰማያዊ ብሎክ ወደ ግራ ግፋ")
         self.assertEqual(translated, "blue block ወደ left push")
 
+    def test_compound_splitting_repeat_and_action_plan(self) -> None:
+        clauses = am.split_amharic_compound_commands("ቀይ ኩብ አንሳ ከዚያ ጠረጴዛ ላይ አስቀምጥ")
+        self.assertEqual(len(clauses), 2)
+        self.assertEqual(am.parse_repeat_count("፫ ጊዜ ግፋ"), 3)
+        self.assertEqual(am.parse_repeat_count("ኩብ አንሳ"), 1)
+
+        plan = am.parse_amharic_action_plan("ቀይ ኩብ ፪ ጊዜ አንሳ እና ሰማያዊ ብሎክ ግራ ግፋ")
+        self.assertEqual(len(plan), 2)
+        self.assertEqual(plan[0]["action"], "pick")
+        self.assertEqual(plan[0]["color"], "red")
+        self.assertEqual(plan[0]["target"], "cube")
+        self.assertEqual(plan[0]["repeat"], 2)
+        self.assertEqual(plan[1]["action"], "push")
+        self.assertEqual(plan[1]["direction"], "left")
+
 
 if __name__ == "__main__":
     unittest.main()
