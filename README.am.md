@@ -6,14 +6,14 @@
 
 ## ዋና ዋና ክፍሎች
 
-- **የአማርኛ የሮቦቲክስ ትዕዛዝ ትንተና (`src/lerobot/utils/amharic_nlp.py`):** የግዕዝ/አማርኛ ፊደላትን መለየት፣ የግዕዝ ቁጥሮችን (`፩`–`፼`) ወደ ኢንቲጀር መቀየር፣ እና የአማርኛ የሮቦት ትዕዛዞችን (`አንሳ`, `ግፋ`, `አስቀምጥ`, `አቁም`) ወደ መደበኛ የእንግሊዝኛ ትዕዛዝ መተርጎም።
+- **የአማርኛ የሮቦቲክስ ትዕዛዝ ትንተና (`src/lerobot/utils/amharic_nlp.py`):** የግዕዝ/አማርኛ ፊደላትን መለየት፣ የግዕዝ ቁጥሮችን (`፩`–`፼`) ወደ ኢንቲጀር መቀየር፣ እና የተዋሃዱ የአማርኛ ትዕዛዞችን (`parse_amharic_action_plan`) ወደ ተዋቀረ የሮቦት እርምጃ ዝርዝር መተርጎም።
 - **የሁለት-ቋንቋ መልዕክት ፍተሻ (`src/lerobot/utils/language.py`):** የVLA መልዕክቶችን በአማርኛ (`am`)፣ በእንግሊዝኛ (`en`) ወይም በተቀላቀለ (`mixed`) መለየት።
-- **የPushT ጥናት (`study/`):** የACT (`chunk_size=10` ከ `50` ጋር) እና Diffusion Policy ንጽጽር በ `PushT-v0` ላይ፣ እንዲሁም የሁለት-ቋንቋ የትዕዛዝ መለኪያ (`study/bilingual_eval.py`)።
-- **ደህንነትና ኪነማቲክስ (`src/lerobot/utils/` እና `scholarship/labs/`):** የመገጣጠሚያ ገደብ (`ActionSafetyLimiter`)፣ የጊዜ ቆጣሪ (`ActionWatchdog`)፣ EMA/Median ማጣሪያዎች፣ እና የ2-link FK/IK።
+- **የPushT ጥናት (`study/`):** የACT (`chunk_size=10` ከ `50` ጋር) እና Diffusion Policy ንጽጽር በ `PushT-v0` ላይ፣ `ExperimentRegistry`፣ እና የሁለት-ቋንቋ የትዕዛዝ መለኪያ (`study/bilingual_eval.py`)።
+- **ደህንነት፣ ቁጥጥር እና ኪነማቲክስ (`src/lerobot/utils/` እና `scholarship/labs/`):** `PIDController`፣ `KalmanFilter1D`፣ `ActionSafetyLimiter`፣ `VelocityAccelerationLimiter`፣ `ActionWatchdog`፣ `ControlLoopBudgetMonitor`፣ `Quaternion`/SLERP፣ 3-link FK/Jacobian፣ የ2-link FK/IK፣ እና DTW።
 
 ## ፈተናዎችን (Tests) ለማስኬድ
 
 ```bash
-python tests/utils/test_amharic_nlp.py
-python study/bilingual_eval.py
+python scripts/run_unit_tests.py
 ```
+
