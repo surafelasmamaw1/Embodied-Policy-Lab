@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 Matrix3x3 = tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]
 
@@ -144,4 +145,61 @@ def minimum_jerk_trajectory(
         poly = 10 * (s**3) - 15 * (s**4) + 6 * (s**5)
         traj.append([a + poly * (b - a) for a, b in zip(start, end, strict=True)])
     return traj
+
+
+@dataclass(frozen=True)
+class Quaternion:
+    """Unit quaternion ``(w, x, y, z)`` for 3D orientation and SLERP interpolation."""
+
+    w: float
+    x: float
+    y: float
+    z: float
+
+    def normalized(self) -> Quaternion:
+        """Return a unit-length quaternion."""
+        norm = math.sqrt(self.w * self.w + self.x * self.x + self.y * self.y + self.z * self.z)
+        if norm == 0.0:
+            raise ValueError("Cannot normalize a zero-length quaternion.")
+        return Quaternion(self.w / norm, self.x / norm, self.y / norm, self.z / norm)
+
+    def to_rotation_matrix(self) -> Matrix3x3:
+        """Convert this quaternion to a 3x3 rotation matrix."""
+        q = self.normalized()
+        w, x, y, z = q.w, q.x, q.y, q.z
+        return (
+            (1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)),
+            (2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)),
+            (2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)),
+        )
+
+    @staticmethod
+    def slerp(q0: Quaternion, q1: Quaternion, alpha: float) -> Quaternion:
+        """Spherical linear interpolation between ``q0`` and ``q1`` for ``alpha`` in ``[0, 1]``."""
+        if not 0.0 <= alpha <= 1.0:
+            raise ValueError(f"alpha must be in [0.0, 1.0], got {alpha}")
+        a = q0.normalized()
+        b = q1.normalized()
+        dot = a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z
+        if dot < 0.0:
+            b = Quaternion(-b.w, -b.x, -b.y, -b.z)
+            dot = -dot
+        if dot > 0.9995:
+            return Quaternion(
+                a.w + alpha * (b.w - a.w),
+                a.x + alpha * (b.x - a.x),
+                a.y + alpha * (b.y - a.y),
+                a.z + alpha * (b.z - a.z),
+            ).normalized()
+        theta_0 = math.acos(max(-1.0, min(1.0, dot)))
+        sin_theta_0 = math.sin(theta_0)
+        theta = theta_0 * alpha
+        s0 = math.sin(theta_0 - theta) / sin_theta_0
+        s1 = math.sin(theta) / sin_theta_0
+        return Quaternion(
+            s0 * a.w + s1 * b.w,
+            s0 * a.x + s1 * b.x,
+            s0 * a.y + s1 * b.y,
+            s0 * a.z + s1 * b.z,
+        ).normalized()
 
