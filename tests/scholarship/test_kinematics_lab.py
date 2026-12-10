@@ -2,6 +2,7 @@
 
 import importlib.util
 import math
+import sys
 import unittest
 from pathlib import Path
 
@@ -10,6 +11,7 @@ SPEC = importlib.util.spec_from_file_location(
     "kinematics_lab", ROOT / "scholarship" / "labs" / "kinematics_lab.py"
 )
 kin = importlib.util.module_from_spec(SPEC)
+sys.modules["kinematics_lab"] = kin
 SPEC.loader.exec_module(kin)
 
 
@@ -70,6 +72,19 @@ class KinematicsLabTests(unittest.TestCase):
         mat = mid.to_rotation_matrix()
         self.assertAlmostEqual(kin.determinant_3x3(mat), 1.0, places=6)
         self.assertAlmostEqual(mid.w, math.cos(math.pi / 8), places=6)
+
+    def test_3link_fk_jacobian_and_trapezoidal_profile(self) -> None:
+        x, y, phi = kin.forward_kinematics_3link(0.0, 0.0, 0.0, l1=1.0, l2=1.0, l3=1.0)
+        self.assertAlmostEqual(x, 3.0, places=7)
+        self.assertAlmostEqual(y, 0.0, places=7)
+        self.assertAlmostEqual(phi, 0.0, places=7)
+        jac = kin.jacobian_3link(0.0, 0.0, 0.0)
+        self.assertEqual(jac[2], (1.0, 1.0, 1.0))
+
+        prof = kin.trapezoidal_velocity_profile(0.0, 2.0, max_vel=1.0, max_acc=2.0, dt=0.1)
+        self.assertEqual(prof[0], 0.0)
+        self.assertEqual(prof[-1], 2.0)
+        self.assertTrue(all(b >= a for a, b in zip(prof, prof[1:], strict=False)))
 
 
 if __name__ == "__main__":
