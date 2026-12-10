@@ -38,6 +38,19 @@ class SchemaValidatorTests(unittest.TestCase):
                 ]
             )
 
+    def test_episode_statistics_aggregator(self) -> None:
+        agg = sv.EpisodeStatisticsAggregator()
+        self.assertEqual(agg.summary()["count"], 0)
+        agg.update([1.0, 10.0])
+        agg.update([3.0, 20.0])
+        stats = agg.summary()
+        self.assertEqual(stats["count"], 2)
+        self.assertEqual(stats["min"], [1.0, 10.0])
+        self.assertEqual(stats["max"], [3.0, 20.0])
+        self.assertEqual(stats["mean"], [2.0, 15.0])
+        self.assertAlmostEqual(stats["std"][0], 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()
+
