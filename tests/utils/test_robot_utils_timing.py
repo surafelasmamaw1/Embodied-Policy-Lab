@@ -57,6 +57,14 @@ class RobotUtilsTimingTests(unittest.TestCase):
         self.assertAlmostEqual(mon.miss_rate(), 0.5)
         self.assertAlmostEqual(mon.max_overrun_seconds, 0.01)
 
+    def test_rate_limiter_gate(self) -> None:
+        gate = robot_utils.RateLimiter(interval_seconds=1.0)
+        self.assertTrue(gate.should_run(now=0.0))
+        self.assertFalse(gate.should_run(now=0.5))
+        self.assertTrue(gate.should_run(now=1.0))
+        gate.reset()
+        self.assertTrue(gate.should_run(now=1.1))
+
 
 if __name__ == "__main__":
     unittest.main()
