@@ -146,12 +146,12 @@ def split_amharic_compound_commands(command: str) -> list[str]:
 
 
 def parse_repeat_count(clause: str) -> int:
-    """Extract an Ethiopic or Arabic repetition count from a clause (defaults to 1)."""
+    """Extract an Ethiopic or ASCII repetition count from a clause (defaults to 1)."""
     for tok in normalize_amharic_text(clause).split():
-        if tok.isdigit():
-            return max(1, int(tok))
         if all(ch in _ETHIOPIC_NUMERALS for ch in tok):
             return max(1, ethiopic_to_int(tok))
+        if tok.isascii() and tok.isdigit():
+            return max(1, int(tok))
     return 1
 
 
