@@ -55,6 +55,15 @@ class SafetyLimiterTests(unittest.TestCase):
         wd.reset()
         self.assertFalse(wd.is_expired(now=10.0))
 
+    def test_velocity_acceleration_limiter(self) -> None:
+        lim = sl.VelocityAccelerationLimiter(max_velocity=2.0, max_acceleration=4.0)
+        self.assertEqual(lim.step([0.0], dt=0.1), [0.0])
+        # Max dv in 0.1s is 0.4 -> max pos = 0.0 + 0.4 * 0.1 = 0.04
+        out = lim.step([10.0], dt=0.1)
+        self.assertAlmostEqual(out[0], 0.04, places=6)
+        lim.reset()
+        self.assertEqual(lim.step([5.0], dt=0.1), [5.0])
+
 
 if __name__ == "__main__":
     unittest.main()
